@@ -1,8 +1,10 @@
 {
   "extends": "@react-native/typescript-config",
   "compilerOptions": {
-    "types": ["jest"]
+    "baseUrl": "src",
+    "types": ["jest"],
+    "resolveJsonModule": true
   },
-  "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["**/node_modules", "**/Pods"]
+  "include": ["src", "App.tsx", "**/*.ts", "**/*.tsx"],
+  "exclude": ["**/node_modules", "**/Pods", "src/assets/svg-js", "src/assets/svgr.ts"]
 }
