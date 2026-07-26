@@ -23,10 +23,11 @@ const PlayerScreen = ({ route }: PlayerScreenProps) => {
   const { surahNumber } = route.params;
   const surah = surahs[surahNumber - 1];
   const insets = useSafeAreaInsets();
-  const { isPlaying, isBuffering, toggle, next, previous, activeSurah } =
+  const { isPlaying, isBuffering, toggle, next, previous, activeSurah, saveSpot } =
     usePlayer();
   const { position, duration: reportedDuration } = useProgress(250);
   const [scrubPosition, setScrubPosition] = useState<number | null>(null);
+  const [justSaved, setJustSaved] = useState(false);
   // Subscribing to theme here (even unused directly) forces this screen to
   // re-render on light/dark toggle, so its EStyleSheet colors stay in sync
   // while the player is open.
@@ -63,6 +64,12 @@ const PlayerScreen = ({ route }: PlayerScreenProps) => {
     setTimeout(() => setScrubPosition(null), 800);
   };
 
+  const handleSaveSpot = async () => {
+    await saveSpot();
+    setJustSaved(true);
+    setTimeout(() => setJustSaved(false), 1500);
+  };
+
   return (
     <View style={styles.container}>
       <Pressable
@@ -75,6 +82,20 @@ const PlayerScreen = ({ route }: PlayerScreenProps) => {
             source="ic_chevron_down"
             style={styles.closeIcon}
             tintColor={EStyleSheet.value('$gray1')}
+          />
+        </GlassView>
+      </Pressable>
+
+      <Pressable
+        style={styles.saveButton}
+        onPress={handleSaveSpot}
+        hitSlop={12}
+      >
+        <GlassView radius={18} style={styles.closeGlass}>
+          <Icon
+            source={justSaved ? 'ic_bookmark_filled' : 'ic_bookmark'}
+            style={styles.closeIcon}
+            tintColor={EStyleSheet.value(justSaved ? '$primaryColor' : '$gray1')}
           />
         </GlassView>
       </Pressable>
@@ -211,6 +232,11 @@ const styles = EStyleSheet.create({
     position: 'absolute',
     top: 56,
     right: 24,
+  },
+  saveButton: {
+    position: 'absolute',
+    top: 56,
+    left: 24,
   },
   closeGlass: {
     width: 36,

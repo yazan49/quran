@@ -12,6 +12,7 @@ import Constants from 'helpers/Constants';
 import { debugLog } from 'helpers/BasicHelper';
 import { surahs } from 'assets/data/surahs';
 import { localAudio } from 'assets/data/localAudio';
+import { durationOverrides } from 'assets/data/durationOverrides';
 import { reciterImages } from 'assets/data/reciterImages';
 
 let setupDone = false;
@@ -27,6 +28,9 @@ export interface LastPlayback {
 }
 
 export interface HistoryEntry {
+  id: string;
+  /** 'auto' = periodic playback progress (one per surah); 'saved' = explicit "Save spot" tap. */
+  type: 'auto' | 'saved';
   surahNumber: number;
   position: number;
   duration: number;
@@ -73,7 +77,7 @@ export const isSurahOffline = (surahNumber: number): boolean =>
  * prefer our verified override over whatever the player says for those.
  */
 export const getKnownDuration = (surahNumber: number, reported: number): number => {
-  const known = localAudio[surahNumber]?.duration;
+  const known = durationOverrides[surahNumber] ?? localAudio[surahNumber]?.duration;
   if (known != null && Math.abs(known - reported) > 1) {
     debugLog('AudioService:durationOverride', { surahNumber, reported, known });
   }
@@ -188,33 +192,66 @@ export const restoreLastPlayback = async (): Promise<LastPlayback | null> => {
   return saved;
 };
 
-/** Called often (progress ticks, backgrounding, pause) — keep it cheap and silent on failure. */
-export const saveHistoryEntry = async (entry: Omit<HistoryEntry, 'updatedAt'>): Promise<void> => {
+/** Called often (progress ticks, backgrounding, pause) — keeps one auto entry per surah. */
+export const saveHistoryEntry = async (
+  entry: Omit<HistoryEntry, 'id' | 'type' | 'updatedAt'>
+): Promise<void> => {
   try {
+    const id = `auto-${entry.surahNumber}`;
     const list = await loadHistory();
-    const withoutCurrent = list.filter(item => item.surahNumber !== entry.surahNumber);
-    const next = [{ ...entry, updatedAt: Date.now() }, ...withoutCurrent].slice(0, HISTORY_LIMIT);
+    const withoutCurrent = list.filter(item => item.id !== id);
+    const next = [
+      { ...entry, id, type: 'auto' as const, updatedAt: Date.now() },
+      ...withoutCurrent,
+    ].slice(0, HISTORY_LIMIT);
     await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(next));
   } catch {
     // best-effort persistence, ignore write failures
   }
 };
 
+/** Explicit "Save spot" tap from the player — adds a standalone bookmark, doesn't replace the auto entry. */
+export const saveSpot = async (
+  entry: Omit<HistoryEntry, 'id' | 'type' | 'updatedAt'>
+): Promise<void> => {
+  try {
+    const id = `saved-${entry.surahNumber}-${Date.now()}`;
+    const list = await loadHistory();
+    const next = [
+      { ...entry, id, type: 'saved' as const, updatedAt: Date.now() },
+      ...list,
+    ].slice(0, HISTORY_LIMIT);
+    await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+  } catch {
+    // best-effort persistence, ignore write failures
+  }
+};
+
+/** Fills in `id`/`type` for entries saved before those fields existed. */
+const normalizeHistoryEntry = (item: Partial<HistoryEntry>): HistoryEntry => ({
+  id: item.id ?? `auto-${item.surahNumber}`,
+  type: item.type ?? 'auto',
+  surahNumber: item.surahNumber ?? 0,
+  position: item.position ?? 0,
+  duration: item.duration ?? 0,
+  updatedAt: item.updatedAt ?? 0,
+});
+
 export const loadHistory = async (): Promise<HistoryEntry[]> => {
   try {
     const raw = await AsyncStorage.getItem(HISTORY_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed.map(normalizeHistoryEntry) : [];
   } catch {
     return [];
   }
 };
 
-export const removeHistoryEntry = async (surahNumber: number): Promise<void> => {
+export const removeHistoryEntry = async (id: string): Promise<void> => {
   try {
     const list = await loadHistory();
-    const next = list.filter(item => item.surahNumber !== surahNumber);
+    const next = list.filter(item => item.id !== id);
     await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(next));
   } catch {
     // best-effort persistence, ignore write failures

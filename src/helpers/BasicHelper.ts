@@ -16,6 +16,18 @@ export const formatDuration = (seconds: number): string => {
   return `${m}:${s.toString().padStart(2, '0')}`;
 };
 
+/** Formats a timestamp as `Today` or a short date (`Jul 26, 2026`) for history entries. */
+export const formatHistoryDate = (timestamp: number): string => {
+  const date = new Date(timestamp);
+  const isToday = date.toDateString() === new Date().toDateString();
+  if (isToday) return 'Today';
+  return date.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+};
+
 /** Arabic diacritics (harakat/tashkeel) + tatweel, stripped for forgiving search matches. */
 const ARABIC_DIACRITICS = /[ؐ-ًؚ-ٟۖ-ۜ۟-۪ۨ-ۭـ]/g;
 

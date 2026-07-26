@@ -16,7 +16,7 @@ import {
 import { usePlayer } from 'contexts/PlayerContext';
 import { useTheme } from 'contexts/ThemeContext';
 import { useLanguage } from 'contexts/LanguageContext';
-import { formatDuration } from 'helpers/BasicHelper';
+import { formatDuration, formatHistoryDate } from 'helpers/BasicHelper';
 import useNavigation from 'hooks/navigation';
 
 const HistoryScreen = () => {
@@ -26,6 +26,7 @@ const HistoryScreen = () => {
   const { language } = useLanguage();
   const isArabic = language === 'ar';
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [tab, setTab] = useState<'auto' | 'saved'>('auto');
   // Subscribing to theme here forces this screen to re-render on light/dark
   // toggle, so its EStyleSheet colors stay in sync while it's on screen.
   useTheme();
@@ -36,15 +37,17 @@ const HistoryScreen = () => {
     }, [])
   );
 
-  const removeItem = (surahNumber: number) => {
-    setHistory(prev => prev.filter(item => item.surahNumber !== surahNumber));
-    removeHistoryEntry(surahNumber);
+  const removeItem = (id: string) => {
+    setHistory(prev => prev.filter(item => item.id !== id));
+    removeHistoryEntry(id);
   };
 
   const clearAll = () => {
     setHistory([]);
     clearHistory();
   };
+
+  const visibleHistory = history.filter(item => item.type === tab);
 
   const renderItem = ({ item }: { item: HistoryEntry }) => {
     const surah = surahs[item.surahNumber - 1];
@@ -65,11 +68,12 @@ const HistoryScreen = () => {
           <View style={styles.info}>
             <Text style={styles.name}>{isArabic ? surah.name : surah.englishName}</Text>
             <Text style={styles.meta}>
+              {item.type === 'saved' ? `${formatHistoryDate(item.updatedAt)} · ` : ''}
               {formatDuration(item.position)} / {formatDuration(duration)}
             </Text>
           </View>
         </Pressable>
-        <Pressable hitSlop={10} onPress={() => removeItem(item.surahNumber)}>
+        <Pressable hitSlop={10} onPress={() => removeItem(item.id)}>
           <Icon source="ic_close" style={styles.removeIcon} tintColor={EStyleSheet.value('$gray3')} />
         </Pressable>
       </View>
@@ -83,7 +87,7 @@ const HistoryScreen = () => {
           <Icon source="ic_back" style={styles.backIcon} tintColor={EStyleSheet.value('$gray1')} />
         </Pressable>
         <Text style={styles.title}>History</Text>
-        {history.length > 0 ? (
+        {visibleHistory.length > 0 ? (
           <Pressable hitSlop={12} onPress={clearAll}>
             <Text style={styles.clearText}>Clear</Text>
           </Pressable>
@@ -92,14 +96,33 @@ const HistoryScreen = () => {
         )}
       </View>
 
-      {history.length === 0 ? (
+      <View style={styles.tabs}>
+        <Pressable
+          style={[styles.tab, tab === 'auto' && styles.tabActive]}
+          onPress={() => setTab('auto')}
+        >
+          <Text style={[styles.tabText, tab === 'auto' && styles.tabTextActive]}>Auto</Text>
+        </Pressable>
+        <Pressable
+          style={[styles.tab, tab === 'saved' && styles.tabActive]}
+          onPress={() => setTab('saved')}
+        >
+          <Text style={[styles.tabText, tab === 'saved' && styles.tabTextActive]}>Saved</Text>
+        </Pressable>
+      </View>
+
+      {visibleHistory.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyText}>Surahs you listen to will show up here.</Text>
+          <Text style={styles.emptyText}>
+            {tab === 'saved'
+              ? 'Spots you save from the player will show up here.'
+              : 'Surahs you listen to will show up here.'}
+          </Text>
         </View>
       ) : (
         <FlatList
-          data={history}
-          keyExtractor={item => String(item.surahNumber)}
+          data={visibleHistory}
+          keyExtractor={item => item.id}
           renderItem={renderItem}
           contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 20 }]}
           showsVerticalScrollIndicator={false}
@@ -134,6 +157,33 @@ const styles = EStyleSheet.create({
     fontFamily: '$medium',
     fontSize: '$14',
     color: '$primaryColor',
+  },
+  tabs: {
+    flexDirection: 'row',
+    marginHorizontal: 20,
+    marginBottom: 12,
+    padding: 4,
+    borderRadius: 14,
+    backgroundColor: '$surfaceColor',
+    borderWidth: 1,
+    borderColor: '$borderColor',
+  },
+  tab: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  tabActive: {
+    backgroundColor: '$primaryColor',
+  },
+  tabText: {
+    fontFamily: '$medium',
+    fontSize: '$13',
+    color: '$gray3',
+  },
+  tabTextActive: {
+    color: '$white',
   },
   listContent: {
     paddingHorizontal: 20,

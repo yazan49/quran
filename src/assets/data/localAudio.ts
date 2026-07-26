@@ -27,4 +27,13 @@ export const localAudio: Partial<Record<number, LocalAudioEntry>> = {
   9: { module: require('../audio/009.m4a'), contentType: 'audio/mp4', duration: 3290 },
   10: { module: require('../audio/010.mp3'), contentType: 'audio/mpeg', duration: 2258 },
   11: { module: require('../audio/011.mp3'), contentType: 'audio/mpeg', duration: 2356 },
+  12: { module: require('../audio/012.mp3'), contentType: 'audio/mpeg', duration: 2147 },
+  13: { module: require('../audio/013.mp3'), contentType: 'audio/mpeg', duration: 1260 },
+  14: { module: require('../audio/014.mp3'), contentType: 'audio/mpeg', duration: 1116 },
+  15: { module: require('../audio/015.mp3'), contentType: 'audio/mpeg', duration: 801 },
+  16: { module: require('../audio/016.mp3'), contentType: 'audio/mpeg', duration: 2279 },
+  17: { module: require('../audio/017.mp3'), contentType: 'audio/mpeg', duration: 2184 },
+  18: { module: require('../audio/018.mp3'), contentType: 'audio/mpeg', duration: 1967 },
+  19: { module: require('../audio/019.mp3'), contentType: 'audio/mpeg', duration: 1158 },
+  20: { module: require('../audio/020.mp3'), contentType: 'audio/mpeg', duration: 1546 },
 };

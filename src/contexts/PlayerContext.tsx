@@ -22,6 +22,7 @@ import {
   restoreLastPlayback,
   saveHistoryEntry,
   saveLastPlayback,
+  saveSpot as saveSpotEntry,
   setupPlayer,
   skipToNext,
   skipToPrevious,
@@ -37,6 +38,7 @@ interface PlayerContextValue {
   toggle: () => Promise<void>;
   next: () => Promise<void>;
   previous: () => Promise<void>;
+  saveSpot: () => Promise<void>;
 }
 
 const PlayerContext = createContext<PlayerContextValue | undefined>(undefined);
@@ -156,6 +158,15 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       toggle: togglePlayback,
       next: skipToNext,
       previous: skipToPrevious,
+      saveSpot: async () => {
+        if (!activeSurahNumber) return;
+        const { position, duration } = await TrackPlayer.getProgress();
+        await saveSpotEntry({
+          surahNumber: activeSurahNumber,
+          position,
+          duration: getKnownDuration(activeSurahNumber, duration),
+        });
+      },
     }),
     [activeSurahNumber, playbackState]
   );
