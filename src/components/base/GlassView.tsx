@@ -1,24 +1,51 @@
 import React from 'react';
 import { Platform, StyleProp, StyleSheet, View, ViewProps, ViewStyle } from 'react-native';
 import { BlurView, BlurViewProps } from '@react-native-community/blur';
+import { isLiquidGlassSupported, LiquidGlassView } from '@callstack/liquid-glass';
 import { useTheme } from 'contexts/ThemeContext';
 
 interface Props extends ViewProps {
   style?: StyleProp<ViewStyle>;
-  /** iOS blur intensity, 0-100 */
+  /** iOS blur intensity, 0-100 — only used on the BlurView fallback path. */
   amount?: number;
   blurType?: BlurViewProps['blurType'];
   radius?: number;
+  interactive?: boolean;
 }
 
+const canUseLiquidGlass = Platform.OS === 'ios' && isLiquidGlassSupported;
+
 /**
- * iOS "liquid glass" surface: translucent blur with a hairline border.
- * Falls back to a flat translucent panel on Android, where the native
- * blur effect isn't reliable across devices.
+ * Real system Liquid Glass (`UIGlassEffect`) where the OS supports it
+ * (iOS 26+). Falls back to a `BlurView` simulation on older iOS, and a flat
+ * translucent panel on Android, where the native blur effect isn't reliable
+ * across devices.
  */
-const GlassView = ({ style, amount = 30, blurType, radius = 0, children, ...rest }: Props) => {
+const GlassView = ({
+  style,
+  amount = 30,
+  blurType,
+  radius = 0,
+  interactive = true,
+  children,
+  ...rest
+}: Props) => {
   const { mode } = useTheme();
   const resolvedBlurType = blurType || (mode === 'dark' ? 'dark' : 'light');
+
+  if (canUseLiquidGlass) {
+    return (
+      <LiquidGlassView
+        style={[styles.container, { borderRadius: radius }, style]}
+        effect="regular"
+        colorScheme={mode}
+        interactive={interactive}
+        {...rest}
+      >
+        {children}
+      </LiquidGlassView>
+    );
+  }
 
   if (Platform.OS !== 'ios') {
     return (

@@ -1,19 +1,17 @@
 import React, { useEffect } from 'react';
 import { View } from 'react-native';
 import EStyleSheet from 'react-native-extended-stylesheet';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import LottieAnimation from 'components/LottieAnimation';
-import Text from 'components/base/Text';
-import { RootStackParamList } from 'types/Navigation';
+import useNavigation from 'hooks/navigation';
 import splashAnimation from 'assets/animation/splash.json';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'SplashScreen'>;
+const SplashScreen = () => {
+  const navigation = useNavigation();
 
-const SplashScreen = ({ navigation }: Props) => {
   useEffect(() => {
     const fallback = setTimeout(() => {
       navigation.replace('HomeScreen');
-    }, 2200);
+    }, 1000);
     return () => clearTimeout(fallback);
   }, [navigation]);
 
@@ -24,9 +22,9 @@ const SplashScreen = ({ navigation }: Props) => {
         loop={false}
         autoPlay
         style={styles.animation}
+        speed={3}
         onFinish={() => navigation.replace('HomeScreen')}
       />
-      <Text style={styles.title}>Quran</Text>
     </View>
   );
 };
@@ -39,15 +37,8 @@ const styles = EStyleSheet.create({
     justifyContent: 'center',
   },
   animation: {
-    width: 200,
-    height: 200,
-  },
-  title: {
-    marginTop: 16,
-    fontFamily: '$bold',
-    fontSize: '$26',
-    color: '$gray1',
-    letterSpacing: 0.5,
+    width: '100%',
+    height: '100%',
   },
 });
 

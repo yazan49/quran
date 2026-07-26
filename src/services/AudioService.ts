@@ -9,17 +9,28 @@ import TrackPlayer, {
   RepeatMode,
 } from 'react-native-track-player';
 import Constants from 'helpers/Constants';
+import { debugLog } from 'helpers/BasicHelper';
 import { surahs } from 'assets/data/surahs';
 import { localAudio } from 'assets/data/localAudio';
+import { reciterImages } from 'assets/data/reciterImages';
 
 let setupDone = false;
 let queueLoaded = false;
 
 const PLAYBACK_STATE_KEY = 'quran.lastPlayback';
+const HISTORY_KEY = 'quran.history';
+const HISTORY_LIMIT = 50;
 
 export interface LastPlayback {
   surahNumber: number;
   position: number;
+}
+
+export interface HistoryEntry {
+  surahNumber: number;
+  position: number;
+  duration: number;
+  updatedAt: number;
 }
 
 export const setupPlayer = async (): Promise<void> => {
@@ -56,19 +67,47 @@ export const surahAudioUrl = (surahNumber: number): string =>
 export const isSurahOffline = (surahNumber: number): boolean =>
   localAudio[surahNumber] !== undefined;
 
+/**
+ * Some bundled local files carry a corrupt duration in their own container
+ * atoms (see audio-index.js) — the native player reports it verbatim, so we
+ * prefer our verified override over whatever the player says for those.
+ */
+export const getKnownDuration = (surahNumber: number, reported: number): number => {
+  const known = localAudio[surahNumber]?.duration;
+  if (known != null && Math.abs(known - reported) > 1) {
+    debugLog('AudioService:durationOverride', { surahNumber, reported, known });
+  }
+  return known ?? reported;
+};
+
+const fallbackArtwork = require('../assets/images/app_icon.png');
+
+/** Picked once per app session so a surah's lock-screen artwork stays put across seeks/replays. */
+const randomReciterImage = (): string =>
+  (reciterImages.length
+    ? reciterImages[Math.floor(Math.random() * reciterImages.length)]
+    : fallbackArtwork) as string;
+
 const ensureQueueLoaded = async (): Promise<void> => {
   if (queueLoaded) return;
   await setupPlayer();
   await TrackPlayer.reset();
   await TrackPlayer.add(
-    surahs.map(surah => ({
-      id: String(surah.number),
-      // AddTrack's declared type is `string`, but the native module also
-      // accepts a bundled asset's numeric id — same as RN's <Image source>.
-      url: (localAudio[surah.number] ?? surahAudioUrl(surah.number)) as string,
-      title: surah.englishName,
-      artist: surah.englishNameTranslation,
-    }))
+    surahs.map(surah => {
+      const local = localAudio[surah.number];
+      return {
+        id: String(surah.number),
+        // AddTrack's declared type is `string`, but the native module also
+        // accepts a bundled asset's numeric id — same as RN's <Image source>.
+        // Local files must carry their real extension (see audio-index.js)
+        // — the native extractor picks its demuxer from it, and a mismatch
+        // (e.g. fragmented-MP4 saved as ".mp3") misparses duration/seeking.
+        url: (local?.module ?? surahAudioUrl(surah.number)) as string,
+        title: surah.englishName,
+        artist: surah.englishNameTranslation,
+        artwork: randomReciterImage(),
+      };
+    })
   );
   queueLoaded = true;
 };
@@ -76,6 +115,13 @@ const ensureQueueLoaded = async (): Promise<void> => {
 export const playSurah = async (surahNumber: number): Promise<void> => {
   await ensureQueueLoaded();
   await TrackPlayer.skip(surahNumber - 1);
+  await TrackPlayer.play();
+};
+
+/** Resumes a surah from a saved position — used by the History screen. */
+export const resumeSurah = async (surahNumber: number, position: number): Promise<void> => {
+  await ensureQueueLoaded();
+  await TrackPlayer.skip(surahNumber - 1, position);
   await TrackPlayer.play();
 };
 
@@ -140,4 +186,45 @@ export const restoreLastPlayback = async (): Promise<LastPlayback | null> => {
   await ensureQueueLoaded();
   await TrackPlayer.skip(saved.surahNumber - 1, saved.position);
   return saved;
+};
+
+/** Called often (progress ticks, backgrounding, pause) — keep it cheap and silent on failure. */
+export const saveHistoryEntry = async (entry: Omit<HistoryEntry, 'updatedAt'>): Promise<void> => {
+  try {
+    const list = await loadHistory();
+    const withoutCurrent = list.filter(item => item.surahNumber !== entry.surahNumber);
+    const next = [{ ...entry, updatedAt: Date.now() }, ...withoutCurrent].slice(0, HISTORY_LIMIT);
+    await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+  } catch {
+    // best-effort persistence, ignore write failures
+  }
+};
+
+export const loadHistory = async (): Promise<HistoryEntry[]> => {
+  try {
+    const raw = await AsyncStorage.getItem(HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+export const removeHistoryEntry = async (surahNumber: number): Promise<void> => {
+  try {
+    const list = await loadHistory();
+    const next = list.filter(item => item.surahNumber !== surahNumber);
+    await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+  } catch {
+    // best-effort persistence, ignore write failures
+  }
+};
+
+export const clearHistory = async (): Promise<void> => {
+  try {
+    await AsyncStorage.removeItem(HISTORY_KEY);
+  } catch {
+    // best-effort persistence, ignore write failures
+  }
 };

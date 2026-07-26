@@ -4,18 +4,81 @@
 // Metro's asset `require()` calls must be literal — they can't be built from
 // a variable at runtime.
 const fs = require('fs');
+const { execFileSync } = require('child_process');
 
 const audioDir = 'src/assets/audio';
 const outFile = './src/assets/data/localAudio.ts';
 
+// Some of these files have a corrupt duration in their own container atoms
+// (mdhd/mvhd) — off by exactly 2x, likely a bad-muxer timescale bug. Players
+// that trust the atom (AVPlayer, ExoPlayer) report double the real length,
+// which also makes seeking past the real midpoint overshoot past the actual
+// end of the track and jump to the next surah. `afinfo` (macOS, same decode
+// layer AVFoundation uses) estimates duration from the real packet table
+// instead of trusting that atom, so it gets the correct number — we bake
+// that in as an override the app prefers over the native-reported duration.
+// macOS-only tool: skipped (with a warning) elsewhere.
+const detectRealDuration = filePath => {
+  try {
+    const output = execFileSync('afinfo', [filePath], { encoding: 'utf8' });
+    const match = output.match(/(?:estimated )?duration:\s*([\d.]+)\s*sec/i);
+    return match ? Math.round(parseFloat(match[1])) : null;
+  } catch {
+    return null;
+  }
+};
+
+// Some assets are fragmented-MP4 containers saved with a ".mp3" extension.
+// react-native-track-player's `contentType` field is a no-op on both iOS
+// (Track.swift never reads it) and Android (Track.kt parses it but nothing
+// consumes it) — the *only* thing either platform's extractor actually goes
+// by for local files is the file extension. So a mislabeled file is silently
+// misparsed: wrong duration, and seeking breaks and jumps to the next track.
+// Sniffing the real container from magic bytes and renaming the file to
+// match is what actually fixes it.
+const detectContentType = filePath => {
+  const fd = fs.openSync(filePath, 'r');
+  const header = Buffer.alloc(12);
+  fs.readSync(fd, header, 0, 12, 0);
+  fs.closeSync(fd);
+
+  const isId3 = header.toString('ascii', 0, 3) === 'ID3';
+  const isMpegFrameSync = header[0] === 0xff && (header[1] & 0xe0) === 0xe0;
+  if (isId3 || isMpegFrameSync) return 'audio/mpeg';
+
+  const isIsoBaseMedia = header.toString('ascii', 4, 8) === 'ftyp';
+  if (isIsoBaseMedia) return 'audio/mp4';
+
+  return 'audio/mpeg';
+};
+
+const extensionForContentType = contentType =>
+  contentType === 'audio/mp4' ? 'm4a' : 'mp3';
+
 const files = fs
   .readdirSync(audioDir)
-  .filter(name => /^\d{3}\.mp3$/.test(name))
+  .filter(name => /^\d{3}\.(mp3|m4a)$/.test(name))
   .sort();
 
 const entries = files.map(name => {
   const surahNumber = parseInt(name.slice(0, 3), 10);
-  return { surahNumber, name };
+  const contentType = detectContentType(`${audioDir}/${name}`);
+  const correctExt = extensionForContentType(contentType);
+  const currentExt = name.split('.').pop();
+
+  let finalName = name;
+  if (currentExt !== correctExt) {
+    finalName = `${name.slice(0, 3)}.${correctExt}`;
+    fs.renameSync(`${audioDir}/${name}`, `${audioDir}/${finalName}`);
+    console.log(`Renamed ${name} -> ${finalName} (was mislabeled as .${currentExt})`);
+  }
+
+  const duration = detectRealDuration(`${audioDir}/${finalName}`);
+  if (duration === null) {
+    console.log(`Could not verify duration for ${finalName} (afinfo unavailable) — skipping override`);
+  }
+
+  return { surahNumber, name: finalName, contentType, duration };
 });
 
 const body = `/**
@@ -23,9 +86,24 @@ const body = `/**
  * Run \`yarn assets\` after adding/removing files in src/assets/audio.
  */
 
-export const localAudio: Partial<Record<number, number>> = {
+export interface LocalAudioEntry {
+  module: number;
+  /** Real container MIME type, sniffed from file contents (extension may lie). */
+  contentType: string;
+  /**
+   * Verified real duration in seconds (via afinfo's packet-table estimate),
+   * used to override the native player's duration when the container's own
+   * atom is wrong. Null when it couldn't be verified (non-macOS generation).
+   */
+  duration: number | null;
+}
+
+export const localAudio: Partial<Record<number, LocalAudioEntry>> = {
 ${entries
-  .map(e => `  ${e.surahNumber}: require('../audio/${e.name}'),`)
+  .map(
+    e =>
+      `  ${e.surahNumber}: { module: require('../audio/${e.name}'), contentType: '${e.contentType}', duration: ${e.duration} },`
+  )
   .join('\n')}
 };
 `;

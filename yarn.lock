@@ -1583,6 +1583,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@callstack/liquid-glass@npm:^0.8.0":
+  version: 0.8.0
+  resolution: "@callstack/liquid-glass@npm:0.8.0"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+  checksum: 10c0/95e504bc49e8ecd919eb6fa29992e7fdfa0e33d9815816317814e86530b4acd80f4317327e7da4d2f8c910aaf0eaccc856bdcc574c61c1f780806d19d966338d
+  languageName: node
+  linkType: hard
+
 "@egjs/hammerjs@npm:^2.0.17":
   version: 2.0.17
   resolution: "@egjs/hammerjs@npm:2.0.17"
@@ -8521,6 +8531,7 @@ __metadata:
     "@babel/core": "npm:7.29.0"
     "@babel/preset-env": "npm:7.29.0"
     "@babel/runtime": "npm:7.28.6"
+    "@callstack/liquid-glass": "npm:^0.8.0"
     "@react-native-async-storage/async-storage": "npm:2.2.0"
     "@react-native-community/blur": "npm:4.4.1"
     "@react-native-community/cli": "npm:20.1.1"

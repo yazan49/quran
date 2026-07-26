@@ -5,14 +5,17 @@
   "scripts": {
     "android": "react-native run-android",
     "ios": "react-native run-ios",
+    "ios:debug": "react-native run-ios --mode Debug",
+    "ios:release": "react-native run-ios --mode Release",
     "lint": "eslint .",
     "start": "react-native start",
-    "assets": "node src/config/svg-converter.tsx && node src/config/audio-index.js",
-    "postinstall": "node src/config/svg-converter.tsx && node src/config/audio-index.js && patch-package",
+    "assets": "node src/config/svg-converter.tsx && node src/config/audio-index.js && node src/config/reciter-images-index.js",
+    "postinstall": "node src/config/svg-converter.tsx && node src/config/audio-index.js && node src/config/reciter-images-index.js && patch-package",
     "test": "jest",
     "reset": "react-native start --reset-cache"
   },
   "dependencies": {
+    "@callstack/liquid-glass": "^0.8.0",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/blur": "4.4.1",
     "@react-native-community/slider": "5.2.0",

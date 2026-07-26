@@ -3,12 +3,28 @@
  * Run `yarn assets` after adding/removing files in src/assets/audio.
  */
 
-export const localAudio: Partial<Record<number, number>> = {
-  1: require('../audio/001.mp3'),
-  2: require('../audio/002.mp3'),
-  3: require('../audio/003.mp3'),
-  4: require('../audio/004.mp3'),
-  5: require('../audio/005.mp3'),
-  6: require('../audio/006.mp3'),
-  7: require('../audio/007.mp3'),
+export interface LocalAudioEntry {
+  module: number;
+  /** Real container MIME type, sniffed from file contents (extension may lie). */
+  contentType: string;
+  /**
+   * Verified real duration in seconds (via afinfo's packet-table estimate),
+   * used to override the native player's duration when the container's own
+   * atom is wrong. Null when it couldn't be verified (non-macOS generation).
+   */
+  duration: number | null;
+}
+
+export const localAudio: Partial<Record<number, LocalAudioEntry>> = {
+  1: { module: require('../audio/001.mp3'), contentType: 'audio/mpeg', duration: 51 },
+  2: { module: require('../audio/002.m4a'), contentType: 'audio/mp4', duration: 6853 },
+  3: { module: require('../audio/003.mp3'), contentType: 'audio/mpeg', duration: 4511 },
+  4: { module: require('../audio/004.m4a'), contentType: 'audio/mp4', duration: 4441 },
+  5: { module: require('../audio/005.m4a'), contentType: 'audio/mp4', duration: 3455 },
+  6: { module: require('../audio/006.m4a'), contentType: 'audio/mp4', duration: 4013 },
+  7: { module: require('../audio/007.m4a'), contentType: 'audio/mp4', duration: 4201 },
+  8: { module: require('../audio/008.mp3'), contentType: 'audio/mpeg', duration: 1619 },
+  9: { module: require('../audio/009.m4a'), contentType: 'audio/mp4', duration: 3290 },
+  10: { module: require('../audio/010.mp3'), contentType: 'audio/mpeg', duration: 2258 },
+  11: { module: require('../audio/011.mp3'), contentType: 'audio/mpeg', duration: 2356 },
 };

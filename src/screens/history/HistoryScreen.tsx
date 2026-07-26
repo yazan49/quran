@@ -1,0 +1,205 @@
+import React, { useCallback, useState } from 'react';
+import { FlatList, Pressable, View } from 'react-native';
+import EStyleSheet from 'react-native-extended-stylesheet';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
+import Text from 'components/base/Text';
+import Icon from 'components/base/Icon';
+import { surahs } from 'assets/data/surahs';
+import {
+  clearHistory,
+  getKnownDuration,
+  HistoryEntry,
+  loadHistory,
+  removeHistoryEntry,
+} from 'services/AudioService';
+import { usePlayer } from 'contexts/PlayerContext';
+import { useTheme } from 'contexts/ThemeContext';
+import { useLanguage } from 'contexts/LanguageContext';
+import { formatDuration } from 'helpers/BasicHelper';
+import useNavigation from 'hooks/navigation';
+
+const HistoryScreen = () => {
+  const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
+  const { resume } = usePlayer();
+  const { language } = useLanguage();
+  const isArabic = language === 'ar';
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  // Subscribing to theme here forces this screen to re-render on light/dark
+  // toggle, so its EStyleSheet colors stay in sync while it's on screen.
+  useTheme();
+
+  useFocusEffect(
+    useCallback(() => {
+      loadHistory().then(setHistory);
+    }, [])
+  );
+
+  const removeItem = (surahNumber: number) => {
+    setHistory(prev => prev.filter(item => item.surahNumber !== surahNumber));
+    removeHistoryEntry(surahNumber);
+  };
+
+  const clearAll = () => {
+    setHistory([]);
+    clearHistory();
+  };
+
+  const renderItem = ({ item }: { item: HistoryEntry }) => {
+    const surah = surahs[item.surahNumber - 1];
+    if (!surah) return null;
+    const duration = getKnownDuration(item.surahNumber, item.duration);
+    return (
+      <View style={styles.row}>
+        <Pressable
+          style={styles.rowPress}
+          onPress={async () => {
+            await resume(item.surahNumber, item.position);
+            navigation.navigate('PlayerScreen', { surahNumber: item.surahNumber });
+          }}
+        >
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{surah.number}</Text>
+          </View>
+          <View style={styles.info}>
+            <Text style={styles.name}>{isArabic ? surah.name : surah.englishName}</Text>
+            <Text style={styles.meta}>
+              {formatDuration(item.position)} / {formatDuration(duration)}
+            </Text>
+          </View>
+        </Pressable>
+        <Pressable hitSlop={10} onPress={() => removeItem(item.surahNumber)}>
+          <Icon source="ic_close" style={styles.removeIcon} tintColor={EStyleSheet.value('$gray3')} />
+        </Pressable>
+      </View>
+    );
+  };
+
+  return (
+    <View style={styles.container}>
+      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+        <Pressable hitSlop={12} onPress={() => navigation.goBack()}>
+          <Icon source="ic_back" style={styles.backIcon} tintColor={EStyleSheet.value('$gray1')} />
+        </Pressable>
+        <Text style={styles.title}>History</Text>
+        {history.length > 0 ? (
+          <Pressable hitSlop={12} onPress={clearAll}>
+            <Text style={styles.clearText}>Clear</Text>
+          </Pressable>
+        ) : (
+          <View style={styles.backIcon} />
+        )}
+      </View>
+
+      {history.length === 0 ? (
+        <View style={styles.empty}>
+          <Text style={styles.emptyText}>Surahs you listen to will show up here.</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={history}
+          keyExtractor={item => String(item.surahNumber)}
+          renderItem={renderItem}
+          contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 20 }]}
+          showsVerticalScrollIndicator={false}
+        />
+      )}
+    </View>
+  );
+};
+
+const styles = EStyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '$backgroundColor',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+  },
+  backIcon: {
+    width: 22,
+    height: 22,
+  },
+  title: {
+    fontFamily: '$bold',
+    fontSize: '$20',
+    color: '$gray1',
+  },
+  clearText: {
+    fontFamily: '$medium',
+    fontSize: '$14',
+    color: '$primaryColor',
+  },
+  listContent: {
+    paddingHorizontal: 20,
+    paddingTop: 4,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    marginBottom: 8,
+    backgroundColor: '$surfaceColor',
+    borderWidth: 1,
+    borderColor: '$borderColor',
+  },
+  rowPress: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  removeIcon: {
+    width: 18,
+    height: 18,
+    marginLeft: 10,
+  },
+  badge: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '$gray7',
+    marginRight: 12,
+  },
+  badgeText: {
+    fontFamily: '$medium',
+    fontSize: '$13',
+    color: '$gray2',
+  },
+  info: {
+    flex: 1,
+  },
+  name: {
+    fontFamily: '$medium',
+    fontSize: '$16',
+    color: '$gray1',
+  },
+  meta: {
+    marginTop: 2,
+    fontFamily: '$regular',
+    fontSize: '$12',
+    color: '$gray3',
+  },
+  empty: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 40,
+  },
+  emptyText: {
+    fontFamily: '$regular',
+    fontSize: '$14',
+    color: '$gray3',
+    textAlign: 'center',
+  },
+});
+
+export default HistoryScreen;

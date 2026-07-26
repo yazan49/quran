@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import SplashScreen from 'screens/splash/SplashScreen';
 import HomeScreen from 'screens/home/HomeScreen';
 import PlayerScreen from 'screens/player/PlayerScreen';
+import HistoryScreen from 'screens/history/HistoryScreen';
 import { useTheme } from 'contexts/ThemeContext';
 import { createAppStyle } from 'styles/AppStyle';
 import { RootStackParamList } from 'types/Navigation';
@@ -29,6 +30,7 @@ const Navigation = () => {
       >
         <Stack.Screen name="SplashScreen" component={SplashScreen} />
         <Stack.Screen name="HomeScreen" component={HomeScreen} />
+        <Stack.Screen name="HistoryScreen" component={HistoryScreen} />
         <Stack.Screen
           name="PlayerScreen"
           component={PlayerScreen}
