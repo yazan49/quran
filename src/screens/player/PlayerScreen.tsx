@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import EStyleSheet from 'react-native-extended-stylesheet';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Slider from '@react-native-community/slider';
 import TrackPlayer, { useProgress } from 'react-native-track-player';
 import Text from 'components/base/Text';
@@ -11,7 +10,7 @@ import { surahs } from 'assets/data/surahs';
 import { reciterImages } from 'assets/data/reciterImages';
 import { usePlayer } from 'contexts/PlayerContext';
 import { useTheme } from 'contexts/ThemeContext';
-import { debugLog, formatDuration } from 'helpers/BasicHelper';
+import { debugLog, formatDuration, getSafeAreaPadding } from 'helpers/BasicHelper';
 import { getKnownDuration } from 'services/AudioService';
 import useNavigation from 'hooks/navigation';
 import { PlayerScreenProps } from 'types/navigation/ScreenProps';
@@ -22,7 +21,6 @@ const PlayerScreen = ({ route }: PlayerScreenProps) => {
   const navigation = useNavigation();
   const { surahNumber } = route.params;
   const surah = surahs[surahNumber - 1];
-  const insets = useSafeAreaInsets();
   const { isPlaying, isBuffering, toggle, next, previous, activeSurah, saveSpot } =
     usePlayer();
   const { position, duration: reportedDuration } = useProgress(250);
@@ -216,7 +214,7 @@ const PlayerScreen = ({ route }: PlayerScreenProps) => {
         {isBuffering ? 'Buffering…' : ' '}
       </Text>
 
-      <View style={{ height: insets.bottom }} />
+      <View style={{ height: getSafeAreaPadding(16) }} />
     </View>
   );
 };
@@ -303,7 +301,7 @@ const styles = EStyleSheet.create({
   },
   timeText: {
     fontFamily: '$regular',
-    fontSize: '$11',
+    fontSize: '$12',
     color: '$gray3',
   },
   controls: {

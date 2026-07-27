@@ -16,7 +16,7 @@ import {
 import { usePlayer } from 'contexts/PlayerContext';
 import { useTheme } from 'contexts/ThemeContext';
 import { useLanguage } from 'contexts/LanguageContext';
-import { formatDuration, formatHistoryDate } from 'helpers/BasicHelper';
+import { formatDuration, formatHistoryDate, getSafeAreaPadding } from 'helpers/BasicHelper';
 import useNavigation from 'hooks/navigation';
 
 const HistoryScreen = () => {
@@ -124,7 +124,7 @@ const HistoryScreen = () => {
           data={visibleHistory}
           keyExtractor={item => item.id}
           renderItem={renderItem}
-          contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 20 }]}
+          contentContainerStyle={[styles.listContent, { paddingBottom: getSafeAreaPadding(20) }]}
           showsVerticalScrollIndicator={false}
         />
       )}

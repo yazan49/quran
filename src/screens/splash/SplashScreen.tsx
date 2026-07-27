@@ -1,12 +1,19 @@
 import React, { useEffect } from 'react';
 import { View } from 'react-native';
 import EStyleSheet from 'react-native-extended-stylesheet';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LottieAnimation from 'components/LottieAnimation';
+import Constants from 'helpers/Constants';
 import useNavigation from 'hooks/navigation';
 import splashAnimation from 'assets/animation/splash.json';
 
 const SplashScreen = () => {
   const navigation = useNavigation();
+  const safeArea = useSafeAreaInsets();
+
+  useEffect(() => {
+    Constants.safeAreaView = safeArea;
+  }, []);
 
   useEffect(() => {
     const fallback = setTimeout(() => {

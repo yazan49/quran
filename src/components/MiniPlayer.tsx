@@ -1,12 +1,12 @@
 import React, { useMemo } from 'react';
 import { ActivityIndicator, Image, Pressable, View } from 'react-native';
 import EStyleSheet from 'react-native-extended-stylesheet';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlassView from 'components/base/GlassView';
 import Text from 'components/base/Text';
 import Icon from 'components/base/Icon';
 import { reciterImages } from 'assets/data/reciterImages';
 import { usePlayer } from 'contexts/PlayerContext';
+import { getSafeAreaPadding } from 'helpers/BasicHelper';
 
 interface Props {
   onPress: () => void;
@@ -14,7 +14,6 @@ interface Props {
 
 const MiniPlayer = ({ onPress }: Props) => {
   const { activeSurah, isPlaying, isBuffering, toggle } = usePlayer();
-  const insets = useSafeAreaInsets();
   // Stable for as long as this surah stays active; re-rolls on track change.
   const reciterImage = useMemo(
     () => reciterImages[Math.floor(Math.random() * reciterImages.length)],
@@ -27,7 +26,7 @@ const MiniPlayer = ({ onPress }: Props) => {
   return (
     <GlassView
       radius={24}
-      style={[styles.container, { bottom: insets.bottom + 12 }]}
+      style={[styles.container, { bottom: getSafeAreaPadding(12) }]}
     >
       <Pressable style={styles.pressable} onPress={onPress}>
         <View style={styles.badge}>

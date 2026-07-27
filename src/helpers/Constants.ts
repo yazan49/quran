@@ -5,6 +5,7 @@ const Constants = {
    * (player, queue, lock-screen controls) is already wired against it.
    */
   AUDIO_BASE_URL: 'https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy',
+  safeAreaView: undefined as { top: number; bottom: number } | undefined,
 };
 
 export default Constants;

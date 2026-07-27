@@ -1,6 +1,25 @@
+import Constants from 'helpers/Constants';
+
 export const debugLog = (tag: string, payload?: unknown): void => {
   if (!__DEV__) return;
   console.log(`[${tag}]`, payload ?? '');
+};
+
+/**
+ * Picks the padding to use for a safe-area edge: the device's actual inset
+ * when it has one (ignoring `designPadding`, since the inset already clears
+ * the notch/home-indicator), the design fallback when it doesn't, or the sum
+ * of both when `force` is true.
+ */
+export const getSafeAreaPadding = (
+  designPadding: number = 0,
+  top: boolean = false,
+  force: boolean = false
+): number => {
+  const safeAreaPadding = top ? Constants.safeAreaView?.top : Constants.safeAreaView?.bottom;
+  if (safeAreaPadding && !force) return safeAreaPadding;
+  if (!safeAreaPadding && designPadding && !force) return designPadding;
+  return (safeAreaPadding ?? 0) + designPadding;
 };
 
 /** Formats seconds as `m:ss`, or `h:mm:ss` once the hour mark is reached. */
