@@ -192,40 +192,55 @@ export const restoreLastPlayback = async (): Promise<LastPlayback | null> => {
   return saved;
 };
 
-/** Called often (progress ticks, backgrounding, pause) — keeps one auto entry per surah. */
-export const saveHistoryEntry = async (
-  entry: Omit<HistoryEntry, 'id' | 'type' | 'updatedAt'>
-): Promise<void> => {
-  try {
-    const id = `auto-${entry.surahNumber}`;
-    const list = await loadHistory();
-    const withoutCurrent = list.filter(item => item.id !== id);
-    const next = [
-      { ...entry, id, type: 'auto' as const, updatedAt: Date.now() },
-      ...withoutCurrent,
-    ].slice(0, HISTORY_LIMIT);
-    await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(next));
-  } catch {
-    // best-effort persistence, ignore write failures
-  }
+/**
+ * Serializes reads-modify-writes to the history key. Without this, two saves
+ * firing close together (e.g. a "Save spot" tap landing the same instant as
+ * the periodic auto-save tick) each read the same stale list and one's write
+ * clobbers the other's.
+ */
+let historyWriteQueue: Promise<unknown> = Promise.resolve();
+const withHistoryLock = (task: () => Promise<void>): Promise<void> => {
+  const next = historyWriteQueue.then(task, task);
+  historyWriteQueue = next.catch(() => undefined);
+  return next;
 };
 
-/** Explicit "Save spot" tap from the player — adds a standalone bookmark, doesn't replace the auto entry. */
-export const saveSpot = async (
+/** Called often (progress ticks, backgrounding, pause) — keeps one auto entry per surah. */
+export const saveHistoryEntry = (
   entry: Omit<HistoryEntry, 'id' | 'type' | 'updatedAt'>
-): Promise<void> => {
-  try {
-    const id = `saved-${entry.surahNumber}-${Date.now()}`;
-    const list = await loadHistory();
-    const next = [
-      { ...entry, id, type: 'saved' as const, updatedAt: Date.now() },
-      ...list,
-    ].slice(0, HISTORY_LIMIT);
-    await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(next));
-  } catch {
-    // best-effort persistence, ignore write failures
-  }
-};
+): Promise<void> =>
+  withHistoryLock(async () => {
+    try {
+      const id = `auto-${entry.surahNumber}`;
+      const list = await loadHistory();
+      const withoutCurrent = list.filter(item => item.id !== id);
+      const next = [
+        { ...entry, id, type: 'auto' as const, updatedAt: Date.now() },
+        ...withoutCurrent,
+      ].slice(0, HISTORY_LIMIT);
+      await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+    } catch {
+      // best-effort persistence, ignore write failures
+    }
+  });
+
+/** Explicit "Save spot" tap from the player — adds a standalone bookmark, doesn't replace the auto entry. */
+export const saveSpot = (
+  entry: Omit<HistoryEntry, 'id' | 'type' | 'updatedAt'>
+): Promise<void> =>
+  withHistoryLock(async () => {
+    try {
+      const id = `saved-${entry.surahNumber}-${Date.now()}`;
+      const list = await loadHistory();
+      const next = [
+        { ...entry, id, type: 'saved' as const, updatedAt: Date.now() },
+        ...list,
+      ].slice(0, HISTORY_LIMIT);
+      await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+    } catch {
+      // best-effort persistence, ignore write failures
+    }
+  });
 
 /** Fills in `id`/`type` for entries saved before those fields existed. */
 const normalizeHistoryEntry = (item: Partial<HistoryEntry>): HistoryEntry => ({
@@ -248,15 +263,16 @@ export const loadHistory = async (): Promise<HistoryEntry[]> => {
   }
 };
 
-export const removeHistoryEntry = async (id: string): Promise<void> => {
-  try {
-    const list = await loadHistory();
-    const next = list.filter(item => item.id !== id);
-    await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(next));
-  } catch {
-    // best-effort persistence, ignore write failures
-  }
-};
+export const removeHistoryEntry = (id: string): Promise<void> =>
+  withHistoryLock(async () => {
+    try {
+      const list = await loadHistory();
+      const next = list.filter(item => item.id !== id);
+      await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+    } catch {
+      // best-effort persistence, ignore write failures
+    }
+  });
 
 export const clearHistory = async (): Promise<void> => {
   try {

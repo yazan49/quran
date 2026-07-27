@@ -93,10 +93,28 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
         newIndex: event.index,
         newTrackId: track?.id,
       });
+      // The periodic save can be up to SAVE_INTERVAL_SECONDS stale — catch the
+      // outgoing surah's true final position here so switching tracks (skip,
+      // auto-advance) doesn't leave its history entry behind.
+      if (event.lastTrack?.id != null && event.lastPosition != null) {
+        const lastSurahNumber = Number(event.lastTrack.id);
+        saveHistoryEntry({
+          surahNumber: lastSurahNumber,
+          position: event.lastPosition,
+          duration: getKnownDuration(lastSurahNumber, event.lastTrack.duration ?? event.lastPosition),
+        });
+      }
       setActiveSurahNumber(track ? Number(track.id) : null);
     }
     if (event.type === Event.PlaybackQueueEnded) {
       debugLog('PlayerContext:QueueEnded', { track: event.track, position: event.position });
+      if (activeSurahNumber) {
+        saveHistoryEntry({
+          surahNumber: activeSurahNumber,
+          position: event.position,
+          duration: getKnownDuration(activeSurahNumber, event.position),
+        });
+      }
     }
     if (event.type === Event.PlaybackError) {
       debugLog('PlayerContext:PlaybackError', { code: event.code, message: event.message });
@@ -129,14 +147,17 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', async nextState => {
-      if (nextState === 'background' || nextState === 'inactive') {
-        try {
-          const { position, duration } = await TrackPlayer.getProgress();
-          persistNow(position, duration);
-        } catch {
-          // player may not be initialized yet — nothing to persist
-        }
+    // Save on every transition, not just going to background: locking the
+    // screen suspends JS timers much harder than merely switching apps does
+    // (even with background-audio mode), so the periodic in-app save can go
+    // quiet while the screen's off. Catching 'active' too means unlocking
+    // re-syncs the real position immediately, before the app can get killed.
+    const subscription = AppState.addEventListener('change', async () => {
+      try {
+        const { position, duration } = await TrackPlayer.getProgress();
+        persistNow(position, duration);
+      } catch {
+        // player may not be initialized yet — nothing to persist
       }
     });
     return () => subscription.remove();

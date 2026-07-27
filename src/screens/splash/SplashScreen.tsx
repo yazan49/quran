@@ -13,7 +13,7 @@ const SplashScreen = () => {
 
   useEffect(() => {
     Constants.safeAreaView = safeArea;
-  }, []);
+  }, [safeArea]);
 
   useEffect(() => {
     const fallback = setTimeout(() => {
