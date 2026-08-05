@@ -83,17 +83,12 @@ const HistoryScreen = () => {
   return (
     <View style={styles.container}>
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-        <Pressable hitSlop={12} onPress={() => navigation.goBack()}>
-          <Icon source="ic_back" style={styles.backIcon} tintColor={EStyleSheet.value('$gray1')} />
-        </Pressable>
         <Text style={styles.title}>History</Text>
         {visibleHistory.length > 0 ? (
           <Pressable hitSlop={12} onPress={clearAll}>
             <Text style={styles.clearText}>Clear</Text>
           </Pressable>
-        ) : (
-          <View style={styles.backIcon} />
-        )}
+        ) : null}
       </View>
 
       <View style={styles.tabs}>
@@ -143,10 +138,6 @@ const styles = EStyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingBottom: 12,
-  },
-  backIcon: {
-    width: 22,
-    height: 22,
   },
   title: {
     fontFamily: '$bold',

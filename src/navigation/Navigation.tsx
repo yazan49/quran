@@ -1,15 +1,21 @@
 import React from 'react';
+import { Platform } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { isLiquidGlassSupported } from '@callstack/liquid-glass';
 import SplashScreen from 'screens/splash/SplashScreen';
-import HomeScreen from 'screens/home/HomeScreen';
 import PlayerScreen from 'screens/player/PlayerScreen';
-import HistoryScreen from 'screens/history/HistoryScreen';
+import BottomTabNavigator from 'navigation/BottomTabNavigator';
+import NativeBottomTabNavigator from 'navigation/NativeBottomTabNavigator';
 import { useTheme } from 'contexts/ThemeContext';
 import { createAppStyle } from 'styles/AppStyle';
 import { RootStackParamList } from 'types/Navigation';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+const RootTabs = Platform.OS === 'ios' && isLiquidGlassSupported
+  ? NativeBottomTabNavigator
+  : BottomTabNavigator;
 
 const Navigation = () => {
   // Read the background straight from the current theme (not a cached
@@ -29,8 +35,7 @@ const Navigation = () => {
         }}
       >
         <Stack.Screen name="SplashScreen" component={SplashScreen} />
-        <Stack.Screen name="HomeScreen" component={HomeScreen} />
-        <Stack.Screen name="HistoryScreen" component={HistoryScreen} />
+        <Stack.Screen name="Root" component={RootTabs} />
         <Stack.Screen
           name="PlayerScreen"
           component={PlayerScreen}

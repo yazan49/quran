@@ -6,6 +6,8 @@ const Constants = {
    */
   AUDIO_BASE_URL: 'https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy',
   safeAreaView: undefined as { top: number; bottom: number } | undefined,
+  /** Kept in sync by LanguageContext — lets `translate()` and other non-component code read the active language without a hook. */
+  language: 'en' as 'en' | 'ar',
 };
 
 export default Constants;

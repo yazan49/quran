@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'helpers/Constants';
 
 const LANGUAGE_STORAGE_KEY = 'quran.language';
 
@@ -21,6 +22,7 @@ export const LanguageProvider = ({ children }: { children: React.ReactNode }) =>
     AsyncStorage.getItem(LANGUAGE_STORAGE_KEY).then(stored => {
       if (stored === 'en' || stored === 'ar') {
         setLanguageState(stored);
+        Constants.language = stored;
       }
       setHydrated(true);
     });
@@ -28,6 +30,7 @@ export const LanguageProvider = ({ children }: { children: React.ReactNode }) =>
 
   const setLanguage = (lang: AppLanguage) => {
     setLanguageState(lang);
+    Constants.language = lang;
     AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
   };
 

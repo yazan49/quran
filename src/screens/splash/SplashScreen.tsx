@@ -17,7 +17,7 @@ const SplashScreen = () => {
 
   useEffect(() => {
     const fallback = setTimeout(() => {
-      navigation.replace('HomeScreen');
+      navigation.replace('Root');
     }, 1000);
     return () => clearTimeout(fallback);
   }, [navigation]);
@@ -30,7 +30,7 @@ const SplashScreen = () => {
         autoPlay
         style={styles.animation}
         speed={3}
-        onFinish={() => navigation.replace('HomeScreen')}
+        onFinish={() => navigation.replace('Root')}
       />
     </View>
   );

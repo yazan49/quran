@@ -139,11 +139,27 @@ export const togglePlayback = async (): Promise<void> => {
   }
 };
 
+/** Looks up the last saved position for a surah from history, defaulting to the start. */
+const getSavedPosition = async (surahNumber: number): Promise<number> => {
+  const history = await loadHistory();
+  return history.find(item => item.id === `auto-${surahNumber}`)?.position ?? 0;
+};
+
+/** Resumes the newly active track from its saved position instead of 0 — used after skipping. */
+const resumeActiveTrack = async (): Promise<void> => {
+  const track = await TrackPlayer.getActiveTrack();
+  if (track) {
+    const position = await getSavedPosition(Number(track.id));
+    if (position > 0) await TrackPlayer.seekTo(position);
+  }
+  await TrackPlayer.play();
+};
+
 export const skipToNext = async (): Promise<void> => {
   await ensureQueueLoaded();
   try {
     await TrackPlayer.skipToNext();
-    await TrackPlayer.play();
+    await resumeActiveTrack();
   } catch {
     // already at the last surah
   }
@@ -153,7 +169,7 @@ export const skipToPrevious = async (): Promise<void> => {
   await ensureQueueLoaded();
   try {
     await TrackPlayer.skipToPrevious();
-    await TrackPlayer.play();
+    await resumeActiveTrack();
   } catch {
     // already at the first surah
   }

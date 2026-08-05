@@ -14,7 +14,6 @@ interface Props {
   themeMode: 'light' | 'dark';
   query: string;
   onChangeQuery: (value: string) => void;
-  onPressHistory: () => void;
   onToggleLanguage: () => void;
   onToggleTheme: () => void;
 }
@@ -24,7 +23,6 @@ const HomeHeader = ({
   themeMode,
   query,
   onChangeQuery,
-  onPressHistory,
   onToggleLanguage,
   onToggleTheme,
 }: Props) => {
@@ -46,7 +44,6 @@ const HomeHeader = ({
           <WhiteDaysBadge label={whiteDaysBadge} />
         </View>
         <View style={styles.headerActions}>
-          <HeaderIconButton source="ic_history" onPress={onPressHistory} />
           <LanguageToggle language={language} onPress={onToggleLanguage} />
           <HeaderIconButton
             source={themeMode === 'dark' ? 'ic_sun' : 'ic_moon'}

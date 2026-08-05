@@ -28,6 +28,7 @@ import {
   skipToPrevious,
   togglePlayback,
 } from 'services/AudioService';
+import { isSurahListenComplete, markSurahCompleted, recordListenedSeconds } from 'services/StatsService';
 
 interface PlayerContextValue {
   activeSurah: Surah | null;
@@ -53,14 +54,45 @@ const EVENTS = [
 
 /** How often (seconds) we persist position while playing — cheap, but no need every tick. */
 const SAVE_INTERVAL_SECONDS = 5;
+/**
+ * How often (seconds) we flush accumulated listened-seconds to AsyncStorage.
+ * Coarser than the position save on purpose: resume position needs to stay
+ * tight (losing it mid-session is the exact bug this app used to have), but
+ * the listening-time chart only needs day-level accuracy, so there's nothing
+ * to buy by writing it as often — worst case on a hard kill is losing under
+ * a minute of stats, and pause/background/track-change already flush it
+ * immediately regardless of this timer.
+ */
+const STATS_FLUSH_INTERVAL_SECONDS = 60;
 
 export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
   const [activeSurahNumber, setActiveSurahNumber] = useState<number | null>(null);
   const [playbackState, setPlaybackState] = useState<State | null>(null);
   const lastSaveRef = useRef(0);
+  const lastStatsFlushRef = useRef(0);
+  // Wall-clock timestamp of the last progress tick while playing — used to
+  // accumulate real listened seconds. null whenever not actively playing, so
+  // a pause/seek/track-change gap is never counted as listened time.
+  const lastProgressAtRef = useRef<number | null>(null);
+  // Seconds listened since the last flush — kept in memory and only written
+  // to AsyncStorage at the same cadence as position saves. Progress ticks
+  // fire ~1/sec while playing, and a full read-modify-write of the stats
+  // blob on every single tick is a real bridge+disk cost over a long
+  // (especially background/car) listening session — batch it instead.
+  const pendingListenedSecondsRef = useRef(0);
+
+  const flushListenedSeconds = useCallback(() => {
+    lastStatsFlushRef.current = Date.now();
+    const seconds = pendingListenedSecondsRef.current;
+    if (seconds > 0) {
+      pendingListenedSecondsRef.current = 0;
+      recordListenedSeconds(seconds);
+    }
+  }, []);
 
   const persistNow = useCallback(
     async (position: number, duration: number) => {
+      flushListenedSeconds();
       if (!activeSurahNumber) return;
       lastSaveRef.current = Date.now();
       await Promise.all([
@@ -72,12 +104,15 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
         }),
       ]);
     },
-    [activeSurahNumber]
+    [activeSurahNumber, flushListenedSeconds]
   );
 
   useTrackPlayerEvents(EVENTS, async event => {
     if (event.type === Event.PlaybackState) {
       setPlaybackState(event.state);
+      if (event.state !== State.Playing) {
+        lastProgressAtRef.current = null;
+      }
       if (event.state === State.Paused) {
         const { position, duration } = await TrackPlayer.getProgress();
         persistNow(position, duration);
@@ -98,22 +133,32 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       // auto-advance) doesn't leave its history entry behind.
       if (event.lastTrack?.id != null && event.lastPosition != null) {
         const lastSurahNumber = Number(event.lastTrack.id);
+        const lastDuration = getKnownDuration(lastSurahNumber, event.lastTrack.duration ?? event.lastPosition);
         saveHistoryEntry({
           surahNumber: lastSurahNumber,
           position: event.lastPosition,
-          duration: getKnownDuration(lastSurahNumber, event.lastTrack.duration ?? event.lastPosition),
+          duration: lastDuration,
         });
+        if (isSurahListenComplete(event.lastPosition, lastDuration)) {
+          markSurahCompleted(lastSurahNumber);
+        }
       }
+      flushListenedSeconds();
       setActiveSurahNumber(track ? Number(track.id) : null);
     }
     if (event.type === Event.PlaybackQueueEnded) {
       debugLog('PlayerContext:QueueEnded', { track: event.track, position: event.position });
+      flushListenedSeconds();
       if (activeSurahNumber) {
+        const duration = getKnownDuration(activeSurahNumber, event.position);
         saveHistoryEntry({
           surahNumber: activeSurahNumber,
           position: event.position,
-          duration: getKnownDuration(activeSurahNumber, event.position),
+          duration,
         });
+        // The queue only ends after the very last surah in it finishes
+        // naturally — always the true end of that surah, so no ratio check.
+        markSurahCompleted(activeSurahNumber);
       }
     }
     if (event.type === Event.PlaybackError) {
@@ -121,6 +166,19 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
     }
     if (event.type === Event.PlaybackProgressUpdated) {
       const now = Date.now();
+      if (playbackState === State.Playing && lastProgressAtRef.current != null) {
+        const deltaSeconds = (now - lastProgressAtRef.current) / 1000;
+        // Guard against a stale ref spanning a background gap or cold resume
+        // (ticks fire ~1/sec while playing) — only count plausible small gaps.
+        if (deltaSeconds > 0 && deltaSeconds < 5) {
+          pendingListenedSecondsRef.current += deltaSeconds;
+        }
+      }
+      lastProgressAtRef.current = now;
+      if (now - lastStatsFlushRef.current >= STATS_FLUSH_INTERVAL_SECONDS * 1000) {
+        lastStatsFlushRef.current = now;
+        flushListenedSeconds();
+      }
       if (now - lastSaveRef.current >= SAVE_INTERVAL_SECONDS * 1000) {
         lastSaveRef.current = now;
         if (activeSurahNumber) {

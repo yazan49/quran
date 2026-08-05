@@ -1,4 +1,5 @@
 import Constants from 'helpers/Constants';
+import translate from 'helpers/translate';
 
 export const debugLog = (tag: string, payload?: unknown): void => {
   if (!__DEV__) return;
@@ -39,8 +40,8 @@ export const formatDuration = (seconds: number): string => {
 export const formatHistoryDate = (timestamp: number): string => {
   const date = new Date(timestamp);
   const isToday = date.toDateString() === new Date().toDateString();
-  if (isToday) return 'Today';
-  return date.toLocaleDateString(undefined, {
+  if (isToday) return translate('today');
+  return date.toLocaleDateString(Constants.language === 'ar' ? 'ar' : undefined, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',

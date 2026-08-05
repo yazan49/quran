@@ -1,6 +1,11 @@
+export type RootTabParamList = {
+  HomeTab: undefined;
+  HistoryTab: undefined;
+  ProfileTab: undefined;
+};
+
 export type RootStackParamList = {
   SplashScreen: undefined;
-  HomeScreen: undefined;
+  Root: undefined;
   PlayerScreen: { surahNumber: number };
-  HistoryScreen: undefined;
 };

@@ -6,17 +6,7 @@ export type SplashScreenProps = NativeStackScreenProps<
   'SplashScreen'
 >;
 
-export type HomeScreenProps = NativeStackScreenProps<
-  RootStackParamList,
-  'HomeScreen'
->;
-
 export type PlayerScreenProps = NativeStackScreenProps<
   RootStackParamList,
   'PlayerScreen'
->;
-
-export type HistoryScreenProps = NativeStackScreenProps<
-  RootStackParamList,
-  'HistoryScreen'
 >;
