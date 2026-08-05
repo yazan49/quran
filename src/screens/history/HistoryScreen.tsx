@@ -14,7 +14,6 @@ import {
   removeHistoryEntry,
 } from 'services/AudioService';
 import { usePlayer } from 'contexts/PlayerContext';
-import { useTheme } from 'contexts/ThemeContext';
 import { useLanguage } from 'contexts/LanguageContext';
 import { formatDuration, formatHistoryDate, getSafeAreaPadding } from 'helpers/BasicHelper';
 import useNavigation from 'hooks/navigation';
@@ -27,9 +26,6 @@ const HistoryScreen = () => {
   const isArabic = language === 'ar';
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [tab, setTab] = useState<'auto' | 'saved'>('auto');
-  // Subscribing to theme here forces this screen to re-render on light/dark
-  // toggle, so its EStyleSheet colors stay in sync while it's on screen.
-  useTheme();
 
   useFocusEffect(
     useCallback(() => {

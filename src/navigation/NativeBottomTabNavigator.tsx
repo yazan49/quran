@@ -7,7 +7,6 @@ import EStyleSheet from 'react-native-extended-stylesheet';
 import HomeScreen from 'screens/home/HomeScreen';
 import HistoryScreen from 'screens/history/HistoryScreen';
 import ProfileScreen from 'screens/profile/ProfileScreen';
-import { useTheme } from 'contexts/ThemeContext';
 import { RootTabParamList } from 'types/Navigation';
 
 const NativeTab = createNativeBottomTabNavigator<RootTabParamList>();
@@ -33,13 +32,10 @@ const getTabIcon = (routeName: keyof RootTabParamList, focused: boolean): Native
 
 /** iOS 26+ liquid-glass tab bar — gated behind isLiquidGlassSupported in Navigation.tsx. */
 const NativeBottomTabNavigator = () => {
-  // Subscribing to theme here forces the tab bar to re-render on light/dark
-  // toggle, so its active tint color stays in sync while it's on screen.
-  const { mode } = useTheme();
-
   // Keeping this identity stable across unrelated re-renders avoids
   // needlessly re-triggering the native view-controller reconciliation this
-  // API does off screenOptions/tabBarIcon identity.
+  // API does off screenOptions/tabBarIcon identity — colors are fixed
+  // (dark-only theme), so this never needs to recompute.
   const screenOptions = useCallback(
     ({ route }: { route: { name: keyof RootTabParamList } }) => ({
       headerShown: false,
@@ -53,8 +49,7 @@ const NativeBottomTabNavigator = () => {
       tabBarBlurEffect: 'systemDefault' as const,
       tabBarControllerMode: 'auto' as const,
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `mode` isn't read directly, but EStyleSheet's colors only change after it does
-    [mode]
+    []
   );
 
   return (

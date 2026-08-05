@@ -6,7 +6,6 @@ import { Attribute } from 'assets/svgr';
 import HomeScreen from 'screens/home/HomeScreen';
 import HistoryScreen from 'screens/history/HistoryScreen';
 import ProfileScreen from 'screens/profile/ProfileScreen';
-import { useTheme } from 'contexts/ThemeContext';
 import { RootTabParamList } from 'types/Navigation';
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
@@ -27,10 +26,6 @@ const TabIcon = ({ routeName, focused }: { routeName: keyof RootTabParamList; fo
 
 /** Fallback tab bar for Android and pre-iOS-26 devices — the native liquid-glass one lives in NativeBottomTabNavigator. */
 const BottomTabNavigator = () => {
-  // Subscribing to theme here forces the tab bar to re-render on light/dark
-  // toggle, so its EStyleSheet colors stay in sync while it's on screen.
-  useTheme();
-
   return (
     <Tab.Navigator
       initialRouteName="HomeTab"

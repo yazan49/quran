@@ -7,7 +7,6 @@ import SplashScreen from 'screens/splash/SplashScreen';
 import PlayerScreen from 'screens/player/PlayerScreen';
 import BottomTabNavigator from 'navigation/BottomTabNavigator';
 import NativeBottomTabNavigator from 'navigation/NativeBottomTabNavigator';
-import { useTheme } from 'contexts/ThemeContext';
 import { createAppStyle } from 'styles/AppStyle';
 import { RootStackParamList } from 'types/Navigation';
 
@@ -17,13 +16,9 @@ const RootTabs = Platform.OS === 'ios' && isLiquidGlassSupported
   ? NativeBottomTabNavigator
   : BottomTabNavigator;
 
-const Navigation = () => {
-  // Read the background straight from the current theme (not a cached
-  // EStyleSheet lookup) so react-navigation's own screen background layer
-  // updates immediately when the app switches between light and dark.
-  const { mode } = useTheme();
-  const backgroundColor = createAppStyle(mode).$backgroundColor;
+const backgroundColor = createAppStyle().$backgroundColor;
 
+const Navigation = () => {
   return (
     <NavigationContainer>
       <Stack.Navigator

@@ -2,7 +2,6 @@ import React, { useMemo } from 'react';
 import { View } from 'react-native';
 import EStyleSheet from 'react-native-extended-stylesheet';
 import Text from 'components/base/Text';
-import HeaderIconButton from 'components/HeaderIconButton';
 import LanguageToggle from 'components/LanguageToggle';
 import WhiteDaysBadge from 'components/WhiteDaysBadge';
 import SearchBar from 'components/SearchBar';
@@ -11,21 +10,12 @@ import { formatHijriDate, getHijriParts, getWhiteDaysBadge } from 'helpers/Hijri
 
 interface Props {
   language: string;
-  themeMode: 'light' | 'dark';
   query: string;
   onChangeQuery: (value: string) => void;
   onToggleLanguage: () => void;
-  onToggleTheme: () => void;
 }
 
-const HomeHeader = ({
-  language,
-  themeMode,
-  query,
-  onChangeQuery,
-  onToggleLanguage,
-  onToggleTheme,
-}: Props) => {
+const HomeHeader = ({ language, query, onChangeQuery, onToggleLanguage }: Props) => {
   const isArabic = language === 'ar';
   const today = useMemo(() => new Date(), []);
   // Hijri date always renders in Arabic, independent of the app's language toggle.
@@ -45,10 +35,6 @@ const HomeHeader = ({
         </View>
         <View style={styles.headerActions}>
           <LanguageToggle language={language} onPress={onToggleLanguage} />
-          <HeaderIconButton
-            source={themeMode === 'dark' ? 'ic_sun' : 'ic_moon'}
-            onPress={onToggleTheme}
-          />
         </View>
       </View>
       <SearchBar value={query} onChangeText={onChangeQuery} />

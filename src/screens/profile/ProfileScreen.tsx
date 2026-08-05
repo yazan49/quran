@@ -7,7 +7,6 @@ import Text from 'components/base/Text';
 import ListeningChart from 'components/ListeningChart';
 import KhatmaProgressCard from 'components/KhatmaProgressCard';
 import KhatmaHistoryList from 'components/KhatmaHistoryList';
-import { useTheme } from 'contexts/ThemeContext';
 import { useLanguage } from 'contexts/LanguageContext';
 import translate from 'helpers/translate';
 import {
@@ -23,9 +22,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const ProfileScreen = () => {
   const insets = useSafeAreaInsets();
-  // Subscribing to theme/language here forces this screen to re-render on
-  // toggle, so its EStyleSheet colors and translate()'d text stay in sync.
-  useTheme();
+  // Subscribing to language here forces this screen to re-render on toggle,
+  // so its translate()'d text stays in sync.
   useLanguage();
 
   const [progress, setProgress] = useState<KhatmaProgress | null>(null);

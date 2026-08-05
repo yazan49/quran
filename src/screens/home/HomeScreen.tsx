@@ -8,7 +8,6 @@ import MiniPlayer from 'components/MiniPlayer';
 import { surahs, Surah } from 'assets/data/surahs';
 import { startJuzBySurah } from 'assets/data/juz';
 import { usePlayer } from 'contexts/PlayerContext';
-import { useTheme } from 'contexts/ThemeContext';
 import { useLanguage } from 'contexts/LanguageContext';
 import { getSafeAreaPadding, normalizeArabic } from 'helpers/BasicHelper';
 import useNavigation from 'hooks/navigation';
@@ -19,7 +18,6 @@ const HomeScreen = () => {
   const navigation = useNavigation();
   const [query, setQuery] = useState('');
   const { activeSurah, isPlaying, play } = usePlayer();
-  const { mode, toggle } = useTheme();
   const { language, toggle: toggleLanguage } = useLanguage();
   const listRef = useRef<FlatList<Row>>(null);
   const hasScrolledToInitial = useRef(false);
@@ -89,11 +87,9 @@ const HomeScreen = () => {
     <View style={styles.container}>
       <HomeHeader
         language={language}
-        themeMode={mode}
         query={query}
         onChangeQuery={setQuery}
         onToggleLanguage={toggleLanguage}
-        onToggleTheme={toggle}
       />
 
       <FlatList

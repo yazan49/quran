@@ -9,7 +9,6 @@ import GlassView from 'components/base/GlassView';
 import { surahs } from 'assets/data/surahs';
 import { reciterImages } from 'assets/data/reciterImages';
 import { usePlayer } from 'contexts/PlayerContext';
-import { useTheme } from 'contexts/ThemeContext';
 import { debugLog, formatDuration, getSafeAreaPadding } from 'helpers/BasicHelper';
 import { getKnownDuration } from 'services/AudioService';
 import useNavigation from 'hooks/navigation';
@@ -26,10 +25,6 @@ const PlayerScreen = ({ route }: PlayerScreenProps) => {
   const { position, duration: reportedDuration } = useProgress(250);
   const [scrubPosition, setScrubPosition] = useState<number | null>(null);
   const [justSaved, setJustSaved] = useState(false);
-  // Subscribing to theme here (even unused directly) forces this screen to
-  // re-render on light/dark toggle, so its EStyleSheet colors stay in sync
-  // while the player is open.
-  useTheme();
 
   const displaySurah = activeSurah ?? surah;
   // Stable for as long as this surah stays active; re-rolls on track change.
