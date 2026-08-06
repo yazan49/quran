@@ -99,6 +99,17 @@ export const getKhatmaHistory = async (): Promise<KhatmaEntry[]> => {
 
 let khatmaWriteQueue: Promise<unknown> = Promise.resolve();
 
+/** Deletes one entry from khatma history (e.g. a mistaken manual "mark complete") — doesn't touch the current in-progress cycle. */
+export const removeKhatmaHistoryEntry = (id: string): Promise<void> => {
+  const task = async (): Promise<void> => {
+    const history = await getKhatmaHistory();
+    await AsyncStorage.setItem(KHATMA_HISTORY_KEY, JSON.stringify(history.filter(entry => entry.id !== id)));
+  };
+  const next = khatmaWriteQueue.then(task, task);
+  khatmaWriteQueue = next.catch(() => undefined);
+  return next;
+};
+
 /** Writes a finished cycle to history and starts a fresh, empty one. */
 const finalizeKhatma = async (cycleStartedAt: number, at: number): Promise<KhatmaEntry> => {
   const history = await getKhatmaHistory();

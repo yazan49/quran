@@ -22,5 +22,17 @@
   "khatmaHistoryEmpty": "Complete your first khatma to see it here.",
   "tookDaySingular": "Took 1 day",
   "tookDayDual": "Took 2 days",
-  "tookDaysPlural": "Took %0 days"
+  "tookDaysPlural": "Took %0 days",
+  "removeKhatmaConfirmTitle": "Remove this khatma?",
+  "removeKhatmaConfirmMessage": "This removes it from your history. It can't be undone.",
+  "remove": "Remove",
+  "searchPlaceholder": "Search surah",
+  "historyTitle": "History",
+  "clear": "Clear",
+  "tabAuto": "Auto",
+  "tabSaved": "Saved",
+  "historyEmptyAuto": "Surahs you listen to will show up here.",
+  "historyEmptySaved": "Spots you save from the player will show up here.",
+  "tabHome": "Home",
+  "tabProfile": "Profile"
 }

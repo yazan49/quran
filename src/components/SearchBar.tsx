@@ -3,6 +3,7 @@ import { TextInput } from 'react-native';
 import EStyleSheet from 'react-native-extended-stylesheet';
 import Icon from 'components/base/Icon';
 import GlassView from 'components/base/GlassView';
+import translate from 'helpers/translate';
 
 interface Props {
   value: string;
@@ -15,7 +16,7 @@ const SearchBar = ({ value, onChangeText }: Props) => (
     <TextInput
       value={value}
       onChangeText={onChangeText}
-      placeholder="Search surah"
+      placeholder={translate('searchPlaceholder')}
       placeholderTextColor={EStyleSheet.value('$gray4')}
       style={styles.searchInput}
       autoCorrect={false}
@@ -42,6 +43,7 @@ const styles = EStyleSheet.create({
     fontSize: '$14',
     color: '$gray1',
     padding: 0,
+    textAlign: '$inputAlign',
   },
 });
 

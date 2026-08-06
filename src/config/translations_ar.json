@@ -22,5 +22,17 @@
   "khatmaHistoryEmpty": "أكمل ختمتك الأولى لرؤيتها هنا.",
   "tookDaySingular": "استغرقت يوماً واحداً",
   "tookDayDual": "استغرقت يومين",
-  "tookDaysPlural": "استغرقت %0 يوماً"
+  "tookDaysPlural": "استغرقت %0 يوماً",
+  "removeKhatmaConfirmTitle": "إزالة هذه الختمة؟",
+  "removeKhatmaConfirmMessage": "سيؤدي هذا إلى إزالتها من سجلك. لا يمكن التراجع عن هذا.",
+  "remove": "إزالة",
+  "searchPlaceholder": "ابحث عن سورة",
+  "historyTitle": "السجل",
+  "clear": "مسح",
+  "tabAuto": "تلقائي",
+  "tabSaved": "المحفوظ",
+  "historyEmptyAuto": "ستظهر هنا السور التي استمعت إليها.",
+  "historyEmptySaved": "ستظهر هنا المواضع التي حفظتها من المشغل.",
+  "tabHome": "الرئيسية",
+  "tabProfile": "الملف الشخصي"
 }

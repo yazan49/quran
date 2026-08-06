@@ -1,3 +1,5 @@
+import { I18nManager } from 'react-native';
+
 const fontValues = [10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 28, 32];
 
 const fontTokens = fontValues.reduce(
@@ -46,6 +48,7 @@ export const createAppStyle = () => ({
   $light: 'Roboto-Light',
 
   $defaultAlign: 'left',
+  $inputAlign: I18nManager.isRTL ? 'right' : 'left',
 });
 
 export const appStyle = createAppStyle();

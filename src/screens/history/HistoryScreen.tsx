@@ -16,6 +16,7 @@ import {
 import { usePlayer } from 'contexts/PlayerContext';
 import { useLanguage } from 'contexts/LanguageContext';
 import { formatDuration, formatHistoryDate, getSafeAreaPadding } from 'helpers/BasicHelper';
+import translate from 'helpers/translate';
 import useNavigation from 'hooks/navigation';
 
 const HistoryScreen = () => {
@@ -79,10 +80,10 @@ const HistoryScreen = () => {
   return (
     <View style={styles.container}>
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-        <Text style={styles.title}>History</Text>
+        <Text style={styles.title}>{translate('historyTitle')}</Text>
         {visibleHistory.length > 0 ? (
           <Pressable hitSlop={12} onPress={clearAll}>
-            <Text style={styles.clearText}>Clear</Text>
+            <Text style={styles.clearText}>{translate('clear')}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -92,22 +93,20 @@ const HistoryScreen = () => {
           style={[styles.tab, tab === 'auto' && styles.tabActive]}
           onPress={() => setTab('auto')}
         >
-          <Text style={[styles.tabText, tab === 'auto' && styles.tabTextActive]}>Auto</Text>
+          <Text style={[styles.tabText, tab === 'auto' && styles.tabTextActive]}>{translate('tabAuto')}</Text>
         </Pressable>
         <Pressable
           style={[styles.tab, tab === 'saved' && styles.tabActive]}
           onPress={() => setTab('saved')}
         >
-          <Text style={[styles.tabText, tab === 'saved' && styles.tabTextActive]}>Saved</Text>
+          <Text style={[styles.tabText, tab === 'saved' && styles.tabTextActive]}>{translate('tabSaved')}</Text>
         </Pressable>
       </View>
 
       {visibleHistory.length === 0 ? (
         <View style={styles.empty}>
           <Text style={styles.emptyText}>
-            {tab === 'saved'
-              ? 'Spots you save from the player will show up here.'
-              : 'Surahs you listen to will show up here.'}
+            {translate(tab === 'saved' ? 'historyEmptySaved' : 'historyEmptyAuto')}
           </Text>
         </View>
       ) : (

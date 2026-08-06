@@ -12,7 +12,9 @@ import { useLanguage } from 'contexts/LanguageContext';
 import { getSafeAreaPadding, normalizeArabic } from 'helpers/BasicHelper';
 import useNavigation from 'hooks/navigation';
 
-type Row = { key: string; type: 'header'; juz: number } | { key: string; type: 'surah'; surah: Surah };
+type Row =
+  | { key: string; type: 'header'; juz: number }
+  | { key: string; type: 'surah'; surah: Surah };
 
 const HomeScreen = () => {
   const navigation = useNavigation();
@@ -31,7 +33,7 @@ const HomeScreen = () => {
         s.englishName.toLowerCase().includes(q) ||
         s.englishNameTranslation.toLowerCase().includes(q) ||
         String(s.number).includes(q) ||
-        (qArabic && normalizeArabic(s.name).includes(qArabic))
+        (qArabic && normalizeArabic(s.name).includes(qArabic)),
     );
   }, [query]);
 
@@ -42,9 +44,17 @@ const HomeScreen = () => {
     const isSearching = query.trim().length > 0;
     return filtered.flatMap(surah => {
       const juz = !isSearching ? startJuzBySurah[surah.number] : undefined;
-      const prevJuz = !isSearching ? startJuzBySurah[surah.number - 1] : undefined;
-      const header: Row[] = juz != null && juz !== prevJuz ? [{ key: `juz-${juz}`, type: 'header', juz }] : [];
-      return [...header, { key: `surah-${surah.number}`, type: 'surah', surah }];
+      const prevJuz = !isSearching
+        ? startJuzBySurah[surah.number - 1]
+        : undefined;
+      const header: Row[] =
+        juz != null && juz !== prevJuz
+          ? [{ key: `juz-${juz}`, type: 'header', juz }]
+          : [];
+      return [
+        ...header,
+        { key: `surah-${surah.number}`, type: 'surah', surah },
+      ];
     });
   }, [filtered, query]);
 
@@ -53,11 +63,17 @@ const HomeScreen = () => {
   // a different surah later doesn't yank the list around.
   useEffect(() => {
     if (hasScrolledToInitial.current || !activeSurah || query) return;
-    const index = rows.findIndex(r => r.type === 'surah' && r.surah.number === activeSurah.number);
+    const index = rows.findIndex(
+      r => r.type === 'surah' && r.surah.number === activeSurah.number,
+    );
     if (index < 0) return;
     hasScrolledToInitial.current = true;
     requestAnimationFrame(() => {
-      listRef.current?.scrollToIndex({ index, animated: false, viewPosition: 0.3 });
+      listRef.current?.scrollToIndex({
+        index,
+        animated: false,
+        viewPosition: 0.3,
+      });
     });
   }, [activeSurah, rows, query]);
 
@@ -97,23 +113,28 @@ const HomeScreen = () => {
         data={rows}
         keyExtractor={item => item.key}
         renderItem={renderItem}
-        contentContainerStyle={[
-          styles.listContent,
-          { paddingBottom: getSafeAreaPadding(activeSurah ? 112 : 20) },
-        ]}
+        contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         onScrollToIndexFailed={info => {
           setTimeout(() => {
-            listRef.current?.scrollToIndex({ index: info.index, animated: false, viewPosition: 0.3 });
+            listRef.current?.scrollToIndex({
+              index: info.index,
+              animated: false,
+              viewPosition: 0.3,
+            });
           }, 100);
         }}
       />
 
-      <MiniPlayer onPress={() => {
-        if (activeSurah) {
-          navigation.navigate('PlayerScreen', { surahNumber: activeSurah.number });
-        }
-      }} />
+      <MiniPlayer
+        onPress={() => {
+          if (activeSurah) {
+            navigation.navigate('PlayerScreen', {
+              surahNumber: activeSurah.number,
+            });
+          }
+        }}
+      />
     </View>
   );
 };
@@ -126,6 +147,7 @@ const styles = EStyleSheet.create({
   listContent: {
     paddingHorizontal: 20,
     paddingTop: 4,
+    paddingBottom: 160,
   },
 });
 

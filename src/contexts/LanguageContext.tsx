@@ -1,10 +1,25 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { I18nManager, NativeModules } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'helpers/Constants';
 
 const LANGUAGE_STORAGE_KEY = 'quran.language';
 
 export type AppLanguage = 'en' | 'ar';
+
+/**
+ * I18nManager.forceRTL only takes effect for native views created after it's
+ * set — already-mounted layout doesn't re-flow. The native module tears down
+ * and relaunches the app (not just a JS reload) so the whole view tree gets
+ * rebuilt under the new direction.
+ */
+const applyRTLAndRestart = (lang: AppLanguage): void => {
+  const shouldBeRTL = lang === 'ar';
+  if (I18nManager.isRTL === shouldBeRTL) return;
+  I18nManager.allowRTL(shouldBeRTL);
+  I18nManager.forceRTL(shouldBeRTL);
+  NativeModules.RestartModule?.restart();
+};
 
 interface LanguageContextValue {
   language: AppLanguage;
@@ -31,7 +46,9 @@ export const LanguageProvider = ({ children }: { children: React.ReactNode }) =>
   const setLanguage = (lang: AppLanguage) => {
     setLanguageState(lang);
     Constants.language = lang;
-    AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+    // Restart can kill the process (Android exits it outright), so the
+    // storage write must land on disk first or the language choice is lost.
+    AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, lang).then(() => applyRTLAndRestart(lang));
   };
 
   const value: LanguageContextValue = {

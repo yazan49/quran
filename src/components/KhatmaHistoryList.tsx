@@ -1,7 +1,8 @@
 import React from 'react';
-import { View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import EStyleSheet from 'react-native-extended-stylesheet';
 import Text from 'components/base/Text';
+import Icon from 'components/base/Icon';
 import { useLanguage } from 'contexts/LanguageContext';
 import translate from 'helpers/translate';
 import { KhatmaEntry } from 'services/StatsService';
@@ -11,6 +12,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface Props {
   history: KhatmaEntry[];
+  onRemove: (id: string) => void;
 }
 
 /** Arabic day counts need 1/2/plural agreement — English just needs the "s", covered by the plural key. */
@@ -20,11 +22,22 @@ const formatDays = (days: number): string => {
   return translate('tookDaysPlural', String(days));
 };
 
-const KhatmaHistoryList = ({ history }: Props) => {
+const KhatmaHistoryList = ({ history, onRemove }: Props) => {
   // Subscribing to language here forces this component to re-render when it
   // changes — translate() itself reads a plain module-level value that React
   // doesn't track, so without this the UI wouldn't update on toggle.
   useLanguage();
+
+  const confirmRemove = (id: string) => {
+    Alert.alert(
+      translate('removeKhatmaConfirmTitle'),
+      translate('removeKhatmaConfirmMessage'),
+      [
+        { text: translate('cancel'), style: 'cancel' },
+        { text: translate('remove'), style: 'destructive', onPress: () => onRemove(id) },
+      ]
+    );
+  };
 
   return (
     <View style={styles.card}>
@@ -44,6 +57,13 @@ const KhatmaHistoryList = ({ history }: Props) => {
                 <Text style={styles.date}>{formatHistoryDate(entry.completedAt)}</Text>
                 <Text style={styles.meta}>{formatDays(days)}</Text>
               </View>
+              <Pressable
+                style={styles.removeButton}
+                onPress={() => confirmRemove(entry.id)}
+                hitSlop={8}
+              >
+                <Icon source="ic_close" style={styles.removeIcon} tintColor={EStyleSheet.value('$gray3')} />
+              </Pressable>
             </View>
           );
         })
@@ -109,6 +129,13 @@ const styles = EStyleSheet.create({
     fontSize: '$12',
     color: '$gray3',
     textAlign: '$defaultAlign',
+  },
+  removeButton: {
+    padding: 6,
+  },
+  removeIcon: {
+    width: 16,
+    height: 16,
   },
 });
 

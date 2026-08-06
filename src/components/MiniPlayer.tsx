@@ -1,11 +1,18 @@
 import React, { useMemo } from 'react';
-import { ActivityIndicator, Image, Pressable, View } from 'react-native';
+import {
+  ActivityIndicator,
+  I18nManager,
+  Image,
+  Pressable,
+  View,
+} from 'react-native';
 import EStyleSheet from 'react-native-extended-stylesheet';
 import GlassView from 'components/base/GlassView';
 import Text from 'components/base/Text';
 import Icon from 'components/base/Icon';
 import { reciterImages } from 'assets/data/reciterImages';
 import { usePlayer } from 'contexts/PlayerContext';
+import { useLanguage } from 'contexts/LanguageContext';
 import { getSafeAreaPadding } from 'helpers/BasicHelper';
 
 interface Props {
@@ -14,6 +21,8 @@ interface Props {
 
 const MiniPlayer = ({ onPress }: Props) => {
   const { activeSurah, isPlaying, isBuffering, toggle } = usePlayer();
+  const { language } = useLanguage();
+  const isArabic = language === 'ar';
   // Stable for as long as this surah stays active; re-rolls on track change.
   const reciterImage = useMemo(
     () => reciterImages[Math.floor(Math.random() * reciterImages.length)],
@@ -38,11 +47,13 @@ const MiniPlayer = ({ onPress }: Props) => {
         </View>
         <View style={styles.info}>
           <Text style={styles.name} numberOfLines={1}>
-            {activeSurah.englishName}
+            {isArabic ? activeSurah.name : activeSurah.englishName}
           </Text>
-          <Text style={styles.meta} numberOfLines={1}>
-            {activeSurah.englishNameTranslation}
-          </Text>
+          {!isArabic && (
+            <Text style={styles.meta} numberOfLines={1}>
+              {activeSurah.englishNameTranslation}
+            </Text>
+          )}
         </View>
         {isBuffering ? (
           <ActivityIndicator color={EStyleSheet.value('$primaryColor')} />
@@ -102,6 +113,7 @@ const styles = EStyleSheet.create({
     fontFamily: '$medium',
     fontSize: '$16',
     color: '$gray1',
+    textAlign:'$defaultAlign'
   },
   meta: {
     marginTop: 2,

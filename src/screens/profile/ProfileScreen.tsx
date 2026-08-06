@@ -15,6 +15,7 @@ import {
   getKhatmaProgress,
   KhatmaEntry,
   KhatmaProgress,
+  removeKhatmaHistoryEntry,
 } from 'services/StatsService';
 import { getSafeAreaPadding } from 'helpers/BasicHelper';
 
@@ -45,6 +46,11 @@ const ProfileScreen = () => {
     refreshKhatma();
   };
 
+  const handleRemoveHistoryEntry = async (id: string) => {
+    await removeKhatmaHistoryEntry(id);
+    refreshKhatma();
+  };
+
   return (
     <View style={styles.container}>
       <ScrollView
@@ -64,7 +70,7 @@ const ProfileScreen = () => {
           onMarkComplete={handleMarkComplete}
         />
 
-        <KhatmaHistoryList history={history} />
+        <KhatmaHistoryList history={history} onRemove={handleRemoveHistoryEntry} />
       </ScrollView>
     </View>
   );

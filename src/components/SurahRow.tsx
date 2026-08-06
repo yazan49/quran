@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { I18nManager, Pressable, View } from 'react-native';
 import EStyleSheet from 'react-native-extended-stylesheet';
 import Text from 'components/base/Text';
 import Icon from 'components/base/Icon';
@@ -42,9 +42,22 @@ const SurahRow = ({ surah, active, playing, onPress }: Props) => {
         )}
       </View>
       {active && playing ? (
-        <Icon source="ic_pause" style={styles.playIcon} tintColor={EStyleSheet.value('$primaryColor')} />
+        <Icon
+          source="ic_pause"
+          style={styles.playIcon}
+          tintColor={EStyleSheet.value('$primaryColor')}
+        />
       ) : (
-        <Icon source="ic_play" style={styles.playIcon} tintColor={active ? EStyleSheet.value('$primaryColor') : EStyleSheet.value('$gray3')} />
+        <Icon
+          source="ic_play"
+          style={styles.playIcon}
+          tintColor={
+            active
+              ? EStyleSheet.value('$primaryColor')
+              : EStyleSheet.value('$gray3')
+          }
+          flipX={I18nManager.isRTL}
+        />
       )}
     </Pressable>
   );
@@ -81,6 +94,7 @@ const styles = EStyleSheet.create({
     fontFamily: '$medium',
     fontSize: '$13',
     color: '$gray2',
+    textAlign: '$defaultAlign',
   },
   badgeTextActive: {
     color: '$white',
@@ -108,8 +122,7 @@ const styles = EStyleSheet.create({
     fontFamily: '$regular',
     fontSize: '$20',
     color: '$gray1',
-    textAlign: 'right',
-    writingDirection: 'rtl',
+    textAlign: '$defaultAlign',
   },
 });
 
