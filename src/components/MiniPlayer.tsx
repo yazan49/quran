@@ -26,7 +26,7 @@ const MiniPlayer = ({ onPress }: Props) => {
   return (
     <GlassView
       radius={24}
-      style={[styles.container, { bottom: getSafeAreaPadding(12) }]}
+      style={[styles.container, { bottom: getSafeAreaPadding(12) + 55 }]}
     >
       <Pressable style={styles.pressable} onPress={onPress}>
         <View style={styles.badge}>
