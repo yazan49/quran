@@ -34,5 +34,8 @@
   "historyEmptyAuto": "Surahs you listen to will show up here.",
   "historyEmptySaved": "Spots you save from the player will show up here.",
   "tabHome": "Home",
-  "tabProfile": "Profile"
+  "tabProfile": "Profile",
+  "meccan": "Meccan",
+  "medinan": "Medinan",
+  "ayahsCount": "%0 Ayahs"
 }

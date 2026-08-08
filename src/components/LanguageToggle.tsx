@@ -4,6 +4,7 @@ import EStyleSheet from 'react-native-extended-stylesheet';
 import Text from 'components/base/Text';
 import Icon from 'components/base/Icon';
 import GlassView from 'components/base/GlassView';
+import playHapticFeedback from 'helpers/HapticFeedback';
 
 interface Props {
   language: string;
@@ -11,7 +12,13 @@ interface Props {
 }
 
 const LanguageToggle = ({ language, onPress }: Props) => (
-  <Pressable hitSlop={10} onPress={onPress}>
+  <Pressable
+    hitSlop={10}
+    onPress={() => {
+      playHapticFeedback();
+      onPress();
+    }}
+  >
     <GlassView radius={18} style={styles.glass}>
       <Icon source="ic_language" style={styles.icon} tintColor={EStyleSheet.value('$gray1')} />
       <Text style={styles.label}>{language.toUpperCase()}</Text>

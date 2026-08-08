@@ -13,7 +13,8 @@ import Icon from 'components/base/Icon';
 import { reciterImages } from 'assets/data/reciterImages';
 import { usePlayer } from 'contexts/PlayerContext';
 import { useLanguage } from 'contexts/LanguageContext';
-import { getSafeAreaPadding } from 'helpers/BasicHelper';
+import { getSafeAreaPadding, stripTashkeel } from 'helpers/BasicHelper';
+import playHapticFeedback from 'helpers/HapticFeedback';
 
 interface Props {
   onPress: () => void;
@@ -37,7 +38,13 @@ const MiniPlayer = ({ onPress }: Props) => {
       radius={24}
       style={[styles.container, { bottom: getSafeAreaPadding(12) + 55 }]}
     >
-      <Pressable style={styles.pressable} onPress={onPress}>
+      <Pressable
+        style={styles.pressable}
+        onPress={() => {
+          playHapticFeedback();
+          onPress();
+        }}
+      >
         <View style={styles.badge}>
           {reciterImage ? (
             <Image source={reciterImage} style={styles.badgeImage} resizeMode="cover" />
@@ -47,7 +54,7 @@ const MiniPlayer = ({ onPress }: Props) => {
         </View>
         <View style={styles.info}>
           <Text style={styles.name} numberOfLines={1}>
-            {isArabic ? activeSurah.name : activeSurah.englishName}
+            {isArabic ? stripTashkeel(activeSurah.name) : activeSurah.englishName}
           </Text>
           {!isArabic && (
             <Text style={styles.meta} numberOfLines={1}>
@@ -58,7 +65,14 @@ const MiniPlayer = ({ onPress }: Props) => {
         {isBuffering ? (
           <ActivityIndicator color={EStyleSheet.value('$primaryColor')} />
         ) : (
-          <Pressable hitSlop={10} onPress={toggle} style={styles.playButton}>
+          <Pressable
+            hitSlop={10}
+            onPress={() => {
+              playHapticFeedback();
+              toggle();
+            }}
+            style={styles.playButton}
+          >
             <Icon
               source={isPlaying ? 'ic_pause' : 'ic_play'}
               style={styles.playIcon}

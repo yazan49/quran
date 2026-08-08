@@ -1,9 +1,10 @@
 import React from 'react';
-import { TextInput } from 'react-native';
+import { Pressable, TextInput } from 'react-native';
 import EStyleSheet from 'react-native-extended-stylesheet';
 import Icon from 'components/base/Icon';
 import GlassView from 'components/base/GlassView';
 import translate from 'helpers/translate';
+import playHapticFeedback from 'helpers/HapticFeedback';
 
 interface Props {
   value: string;
@@ -22,6 +23,17 @@ const SearchBar = ({ value, onChangeText }: Props) => (
       autoCorrect={false}
       allowFontScaling={false}
     />
+    {value.length > 0 ? (
+      <Pressable
+        onPress={() => {
+          playHapticFeedback();
+          onChangeText('');
+        }}
+        hitSlop={10}
+      >
+        <Icon source="ic_close" style={styles.clearIcon} tintColor={EStyleSheet.value('$gray3')} />
+      </Pressable>
+    ) : null}
   </GlassView>
 );
 
@@ -44,6 +56,11 @@ const styles = EStyleSheet.create({
     color: '$gray1',
     padding: 0,
     textAlign: '$inputAlign',
+  },
+  clearIcon: {
+    width: 16,
+    height: 16,
+    marginLeft: 8,
   },
 });
 

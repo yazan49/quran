@@ -1,27 +1,34 @@
 import React, { useMemo, useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import EStyleSheet from 'react-native-extended-stylesheet';
-import Slider from '@react-native-community/slider';
 import TrackPlayer, { useProgress } from 'react-native-track-player';
+import PlayerHeaderButtons from 'components/PlayerHeaderButtons';
+import PlayerArtwork from 'components/PlayerArtwork';
+import PlayerMeta from 'components/PlayerMeta';
+import PlayerProgress from 'components/PlayerProgress';
+import PlayerControls from 'components/PlayerControls';
 import Text from 'components/base/Text';
-import Icon from 'components/base/Icon';
-import GlassView from 'components/base/GlassView';
 import { surahs } from 'assets/data/surahs';
 import { reciterImages } from 'assets/data/reciterImages';
 import { usePlayer } from 'contexts/PlayerContext';
-import { debugLog, formatDuration, getSafeAreaPadding } from 'helpers/BasicHelper';
+import { debugLog, getSafeAreaPadding } from 'helpers/BasicHelper';
 import { getKnownDuration } from 'services/AudioService';
 import useNavigation from 'hooks/navigation';
 import { PlayerScreenProps } from 'types/navigation/ScreenProps';
-
-const SKIP_SECONDS = 10;
 
 const PlayerScreen = ({ route }: PlayerScreenProps) => {
   const navigation = useNavigation();
   const { surahNumber } = route.params;
   const surah = surahs[surahNumber - 1];
-  const { isPlaying, isBuffering, toggle, next, previous, activeSurah, saveSpot } =
-    usePlayer();
+  const {
+    isPlaying,
+    isBuffering,
+    toggle,
+    next,
+    previous,
+    activeSurah,
+    saveSpot,
+  } = usePlayer();
   const { position, duration: reportedDuration } = useProgress(250);
   const [scrubPosition, setScrubPosition] = useState<number | null>(null);
   const [justSaved, setJustSaved] = useState(false);
@@ -65,145 +72,30 @@ const PlayerScreen = ({ route }: PlayerScreenProps) => {
 
   return (
     <View style={styles.container}>
-      <Pressable
-        style={styles.closeButton}
-        onPress={() => navigation.goBack()}
-        hitSlop={12}
-      >
-        <GlassView radius={18} style={styles.closeGlass}>
-          <Icon
-            source="ic_chevron_down"
-            style={styles.closeIcon}
-            tintColor={EStyleSheet.value('$gray1')}
-          />
-        </GlassView>
-      </Pressable>
+      <PlayerHeaderButtons
+        justSaved={justSaved}
+        onClose={() => navigation.goBack()}
+        onSaveSpot={handleSaveSpot}
+      />
 
-      <Pressable
-        style={styles.saveButton}
-        onPress={handleSaveSpot}
-        hitSlop={12}
-      >
-        <GlassView radius={18} style={styles.closeGlass}>
-          <Icon
-            source={justSaved ? 'ic_bookmark_filled' : 'ic_bookmark'}
-            style={styles.closeIcon}
-            tintColor={EStyleSheet.value(justSaved ? '$primaryColor' : '$gray1')}
-          />
-        </GlassView>
-      </Pressable>
+      <PlayerArtwork surah={displaySurah} reciterImage={reciterImage} />
 
-      <View style={styles.artworkArea}>
-        <GlassView radius={28} style={styles.artwork}>
-          {reciterImage ? (
-            <Image
-              source={reciterImage}
-              style={styles.artworkImage}
-              resizeMode="cover"
-            />
-          ) : (
-            <Text style={styles.artworkNumber}>{displaySurah.number}</Text>
-          )}
-        </GlassView>
-      </View>
+      <PlayerMeta surah={displaySurah} />
 
-      <View style={styles.meta}>
-        <Text style={styles.name}>{displaySurah.englishName}</Text>
-        <Text style={styles.arabicName}>{displaySurah.name}</Text>
-        <Text style={styles.translation}>
-          {displaySurah.englishNameTranslation} · {displaySurah.numberOfAyahs}{' '}
-          Ayahs
-        </Text>
-      </View>
+      <PlayerProgress
+        duration={duration}
+        displayPosition={displayPosition}
+        reportedDuration={reportedDuration}
+        onScrubChange={setScrubPosition}
+      />
 
-      <View style={styles.progressArea}>
-        <Slider
-          style={styles.slider}
-          minimumValue={0}
-          maximumValue={duration || 1}
-          value={displayPosition}
-          tapToSeek
-          minimumTrackTintColor={EStyleSheet.value('$primaryColor')}
-          maximumTrackTintColor={EStyleSheet.value('$gray6')}
-          thumbTintColor={EStyleSheet.value('$primaryColor')}
-          onSlidingStart={value => setScrubPosition(value)}
-          onValueChange={value => setScrubPosition(value)}
-          onSlidingComplete={async value => {
-            setScrubPosition(null);
-            const before = await TrackPlayer.getActiveTrackIndex();
-            debugLog('PlayerScreen:seekTo requested', {
-              value,
-              correctedDuration: duration,
-              reportedDuration,
-              activeTrackIndexBefore: before,
-            });
-            await TrackPlayer.seekTo(value);
-            setTimeout(async () => {
-              const after = await TrackPlayer.getProgress();
-              const afterIndex = await TrackPlayer.getActiveTrackIndex();
-              debugLog('PlayerScreen:seekTo result (500ms later)', {
-                activeTrackIndexAfter: afterIndex,
-                position: after.position,
-                duration: after.duration,
-                buffered: after.buffered,
-              });
-            }, 500);
-          }}
-        />
-        <View style={styles.timeRow}>
-          <Text style={styles.timeText}>{formatDuration(displayPosition)}</Text>
-          <Text style={styles.timeText}>{formatDuration(duration)}</Text>
-        </View>
-      </View>
-
-      <GlassView radius={28} style={styles.controls}>
-        <Pressable onPress={previous} hitSlop={8}>
-          <Icon
-            source="ic_prev_track"
-            style={styles.sideControl}
-            tintColor={EStyleSheet.value('$gray1')}
-          />
-        </Pressable>
-        <Pressable
-          onPress={() => seekBy(-SKIP_SECONDS)}
-          hitSlop={8}
-          style={styles.skipControl}
-        >
-          <Icon
-            source="ic_replay"
-            style={styles.skipIcon}
-            tintColor={EStyleSheet.value('$gray1')}
-          />
-          <Text style={styles.skipLabel}>{SKIP_SECONDS}</Text>
-        </Pressable>
-        <Pressable onPress={toggle} hitSlop={10} style={styles.playButton}>
-          <Icon
-            source={isPlaying ? 'ic_pause' : 'ic_play'}
-            style={styles.playIcon}
-            tintColor={EStyleSheet.value('$white')}
-          />
-        </Pressable>
-        <Pressable
-          onPress={() => seekBy(SKIP_SECONDS)}
-          hitSlop={8}
-          style={styles.skipControl}
-        >
-          <Icon
-            source="ic_replay"
-            style={styles.skipIcon}
-            tintColor={EStyleSheet.value('$gray1')}
-            flipX
-          />
-          <Text style={styles.skipLabel}>{SKIP_SECONDS}</Text>
-        </Pressable>
-        <Pressable onPress={next} hitSlop={8}>
-          <Icon
-            source="ic_next_track"
-            style={styles.sideControl}
-            tintColor={EStyleSheet.value('$gray1')}
-          />
-        </Pressable>
-      </GlassView>
+      <PlayerControls
+        isPlaying={isPlaying}
+        onPrevious={previous}
+        onNext={next}
+        onToggle={toggle}
+        onSeekBy={seekBy}
+      />
 
       <Text style={styles.bufferingHint}>
         {isBuffering ? 'Buffering…' : ' '}
@@ -220,126 +112,6 @@ const styles = EStyleSheet.create({
     backgroundColor: '$backgroundColor',
     paddingHorizontal: 28,
     justifyContent: 'flex-end',
-  },
-  closeButton: {
-    position: 'absolute',
-    top: 56,
-    right: 24,
-  },
-  saveButton: {
-    position: 'absolute',
-    top: 56,
-    left: 24,
-  },
-  closeGlass: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  closeIcon: {
-    width: 18,
-    height: 18,
-  },
-  artworkArea: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  artwork: {
-    width: 220,
-    height: 250,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  artworkImage: {
-    width: 220,
-    height: 250,
-  },
-  artworkNumber: {
-    fontFamily: '$bold',
-    fontSize: '$32',
-    color: '$primaryColor',
-  },
-  meta: {
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  name: {
-    fontFamily: '$bold',
-    fontSize: '$24',
-    color: '$gray1',
-  },
-  arabicName: {
-    marginTop: 6,
-    fontFamily: '$regular',
-    fontSize: '$20',
-    color: '$gray2',
-  },
-  translation: {
-    marginTop: 6,
-    fontFamily: '$regular',
-    fontSize: '$13',
-    color: '$gray3',
-  },
-  progressArea: {
-    marginBottom: 20,
-  },
-  slider: {
-    width: '100%',
-    height: 32,
-  },
-  timeRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: -4,
-  },
-  timeText: {
-    fontFamily: '$regular',
-    fontSize: '$12',
-    color: '$gray3',
-  },
-  controls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 18,
-    marginBottom: 12,
-  },
-  sideControl: {
-    width: 26,
-    height: 26,
-  },
-  skipControl: {
-    width: 34,
-    height: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginHorizontal: 16,
-  },
-  skipIcon: {
-    width: 30,
-    height: 30,
-  },
-  skipLabel: {
-    position: 'absolute',
-    fontFamily: '$bold',
-    fontSize: '$10',
-    color: '$gray1',
-    marginTop: 2,
-  },
-  playButton: {
-    width: 62,
-    height: 62,
-    borderRadius: 31,
-    backgroundColor: '$primaryColor',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginHorizontal: 16,
-  },
-  playIcon: {
-    width: 26,
-    height: 26,
   },
   bufferingHint: {
     textAlign: 'center',

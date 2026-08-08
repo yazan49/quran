@@ -4,6 +4,7 @@ import EStyleSheet from 'react-native-extended-stylesheet';
 import Text from 'components/base/Text';
 import { useLanguage } from 'contexts/LanguageContext';
 import translate from 'helpers/translate';
+import playHapticFeedback from 'helpers/HapticFeedback';
 
 const TOTAL_SURAHS = 114;
 
@@ -27,6 +28,7 @@ const KhatmaProgressCard = ({
   const meterRatio = Math.min(completedCount / TOTAL_SURAHS, 1);
 
   const confirmManualComplete = () => {
+    playHapticFeedback();
     Alert.alert(
       translate('markKhatmaCompleteConfirmTitle'),
       translate('markKhatmaCompleteConfirmMessage'),

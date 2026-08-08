@@ -5,6 +5,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import Text from 'components/base/Text';
 import { useLanguage } from 'contexts/LanguageContext';
 import translate from 'helpers/translate';
+import playHapticFeedback from 'helpers/HapticFeedback';
 import { aggregateListeningStats, getListeningStats, StatsRange } from 'services/StatsService';
 
 const RANGES: { key: StatsRange; labelKey: 'rangeDay' | 'rangeWeek' | 'rangeMonth' }[] = [
@@ -58,7 +59,10 @@ const ListeningChart = () => {
             <Pressable
               key={r.key}
               style={[styles.rangeTab, range === r.key && styles.rangeTabActive]}
-              onPress={() => setRange(r.key)}
+              onPress={() => {
+                playHapticFeedback();
+                setRange(r.key);
+              }}
             >
               <Text style={[styles.rangeTabText, range === r.key && styles.rangeTabTextActive]}>
                 {translate(r.labelKey)}
@@ -76,7 +80,10 @@ const ListeningChart = () => {
             <Pressable
               key={bucket.key}
               style={styles.barSlot}
-              onPress={() => setSelectedKey(bucket.key)}
+              onPress={() => {
+                playHapticFeedback();
+                setSelectedKey(bucket.key);
+              }}
               hitSlop={4}
             >
               <View style={styles.barTrack}>

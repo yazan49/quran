@@ -80,6 +80,14 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
   // blob on every single tick is a real bridge+disk cost over a long
   // (especially background/car) listening session — batch it instead.
   const pendingListenedSecondsRef = useRef(0);
+  // True once the *current* active track has actually received a real
+  // progress tick. A track can be "active" without ever having played —
+  // restoreLastPlayback() seeks the queue to a saved position on cold start
+  // but never presses play, so if the user switches away before pressing
+  // play themselves, PlaybackActiveTrackChanged's lastPosition can report a
+  // stale/zero value for a track that was cued but never actually ran. Only
+  // trust that event's lastPosition once we've confirmed real playback.
+  const hasProgressedRef = useRef(false);
 
   const flushListenedSeconds = useCallback(() => {
     lastStatsFlushRef.current = Date.now();
@@ -130,8 +138,16 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       });
       // The periodic save can be up to SAVE_INTERVAL_SECONDS stale — catch the
       // outgoing surah's true final position here so switching tracks (skip,
-      // auto-advance) doesn't leave its history entry behind.
-      if (event.lastTrack?.id != null && event.lastPosition != null) {
+      // auto-advance) doesn't leave its history entry behind. Only trust
+      // lastPosition if we actually saw this track play (hasProgressedRef) or
+      // it's reporting something non-trivial — guards against a cued-but-
+      // never-played track (see restoreLastPlayback) reporting a stale/zero
+      // position here and clobbering its real saved progress.
+      if (
+        event.lastTrack?.id != null &&
+        event.lastPosition != null &&
+        (hasProgressedRef.current || event.lastPosition > 2)
+      ) {
         const lastSurahNumber = Number(event.lastTrack.id);
         const lastDuration = getKnownDuration(lastSurahNumber, event.lastTrack.duration ?? event.lastPosition);
         saveHistoryEntry({
@@ -143,6 +159,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
           markSurahCompleted(lastSurahNumber);
         }
       }
+      hasProgressedRef.current = false;
       flushListenedSeconds();
       setActiveSurahNumber(track ? Number(track.id) : null);
     }
@@ -165,6 +182,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
       debugLog('PlayerContext:PlaybackError', { code: event.code, message: event.message });
     }
     if (event.type === Event.PlaybackProgressUpdated) {
+      hasProgressedRef.current = true;
       const now = Date.now();
       if (playbackState === State.Playing && lastProgressAtRef.current != null) {
         const deltaSeconds = (now - lastProgressAtRef.current) / 1000;

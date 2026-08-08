@@ -51,10 +51,13 @@ export const formatHistoryDate = (timestamp: number): string => {
 /** Arabic diacritics (harakat/tashkeel) + tatweel, stripped for forgiving search matches. */
 const ARABIC_DIACRITICS = /[ؐ-ًؚ-ٟۖ-ۜ۟-۪ۨ-ۭـ]/g;
 
+/** Strips harakat/tashkeel for plain, unvocalized display text. */
+export const stripTashkeel = (text: string): string =>
+  text.replace(ARABIC_DIACRITICS, '');
+
 /** Normalizes Arabic text for search: strips diacritics and folds alef/yaa/taa-marbuta variants. */
 export const normalizeArabic = (text: string): string =>
-  text
-    .replace(ARABIC_DIACRITICS, '')
+  stripTashkeel(text)
     .replace(/[إأآا]/g, 'ا')
     .replace(/ى/g, 'ي')
     .replace(/ة/g, 'ه')

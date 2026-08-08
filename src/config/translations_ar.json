@@ -34,5 +34,8 @@
   "historyEmptyAuto": "ستظهر هنا السور التي استمعت إليها.",
   "historyEmptySaved": "ستظهر هنا المواضع التي حفظتها من المشغل.",
   "tabHome": "الرئيسية",
-  "tabProfile": "الملف الشخصي"
+  "tabProfile": "الملف الشخصي",
+  "meccan": "مكية",
+  "medinan": "مدنية",
+  "ayahsCount": "%0 آية"
 }

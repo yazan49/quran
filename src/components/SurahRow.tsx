@@ -1,10 +1,13 @@
 import React from 'react';
-import { I18nManager, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import EStyleSheet from 'react-native-extended-stylesheet';
 import Text from 'components/base/Text';
 import Icon from 'components/base/Icon';
 import { Surah } from 'assets/data/surahs';
 import { useLanguage } from 'contexts/LanguageContext';
+import { stripTashkeel } from 'helpers/BasicHelper';
+import translate from 'helpers/translate';
+import playHapticFeedback from 'helpers/HapticFeedback';
 
 interface Props {
   surah: Surah;
@@ -19,7 +22,10 @@ const SurahRow = ({ surah, active, playing, onPress }: Props) => {
 
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => {
+        playHapticFeedback();
+        onPress();
+      }}
       style={[styles.container, active && styles.containerActive]}
       accessibilityLabel={`surah-${surah.number}`}
     >
@@ -30,7 +36,14 @@ const SurahRow = ({ surah, active, playing, onPress }: Props) => {
       </View>
       <View style={styles.info}>
         {isArabic ? (
-          <Text style={styles.arabicName}>{surah.name}</Text>
+          <>
+            <Text style={styles.arabicName}>{stripTashkeel(surah.name)}</Text>
+            <Text style={styles.meta}>
+              {translate(surah.revelationType === 'Meccan' ? 'meccan' : 'medinan')}
+              {' · '}
+              {translate('ayahsCount', String(surah.numberOfAyahs))}
+            </Text>
+          </>
         ) : (
           <>
             <Text style={styles.name}>{surah.englishName}</Text>
@@ -56,7 +69,6 @@ const SurahRow = ({ surah, active, playing, onPress }: Props) => {
               ? EStyleSheet.value('$primaryColor')
               : EStyleSheet.value('$gray3')
           }
-          flipX={I18nManager.isRTL}
         />
       )}
     </Pressable>
@@ -112,6 +124,7 @@ const styles = EStyleSheet.create({
     fontFamily: '$regular',
     fontSize: '$12',
     color: '$gray3',
+    textAlign: '$defaultAlign',
   },
   playIcon: {
     width: 22,

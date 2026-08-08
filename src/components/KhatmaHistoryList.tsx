@@ -7,6 +7,7 @@ import { useLanguage } from 'contexts/LanguageContext';
 import translate from 'helpers/translate';
 import { KhatmaEntry } from 'services/StatsService';
 import { formatHistoryDate } from 'helpers/BasicHelper';
+import playHapticFeedback from 'helpers/HapticFeedback';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -29,6 +30,7 @@ const KhatmaHistoryList = ({ history, onRemove }: Props) => {
   useLanguage();
 
   const confirmRemove = (id: string) => {
+    playHapticFeedback();
     Alert.alert(
       translate('removeKhatmaConfirmTitle'),
       translate('removeKhatmaConfirmMessage'),

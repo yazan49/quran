@@ -15,8 +15,14 @@ import {
 } from 'services/AudioService';
 import { usePlayer } from 'contexts/PlayerContext';
 import { useLanguage } from 'contexts/LanguageContext';
-import { formatDuration, formatHistoryDate, getSafeAreaPadding } from 'helpers/BasicHelper';
+import {
+  formatDuration,
+  formatHistoryDate,
+  getSafeAreaPadding,
+  stripTashkeel,
+} from 'helpers/BasicHelper';
 import translate from 'helpers/translate';
+import playHapticFeedback from 'helpers/HapticFeedback';
 import useNavigation from 'hooks/navigation';
 
 const HistoryScreen = () => {
@@ -35,11 +41,13 @@ const HistoryScreen = () => {
   );
 
   const removeItem = (id: string) => {
+    playHapticFeedback();
     setHistory(prev => prev.filter(item => item.id !== id));
     removeHistoryEntry(id);
   };
 
   const clearAll = () => {
+    playHapticFeedback();
     setHistory([]);
     clearHistory();
   };
@@ -55,6 +63,7 @@ const HistoryScreen = () => {
         <Pressable
           style={styles.rowPress}
           onPress={async () => {
+            playHapticFeedback();
             await resume(item.surahNumber, item.position);
             navigation.navigate('PlayerScreen', { surahNumber: item.surahNumber });
           }}
@@ -63,7 +72,9 @@ const HistoryScreen = () => {
             <Text style={styles.badgeText}>{surah.number}</Text>
           </View>
           <View style={styles.info}>
-            <Text style={styles.name}>{isArabic ? surah.name : surah.englishName}</Text>
+            <Text style={styles.name}>
+              {isArabic ? stripTashkeel(surah.name) : surah.englishName}
+            </Text>
             <Text style={styles.meta}>
               {item.type === 'saved' ? `${formatHistoryDate(item.updatedAt)} · ` : ''}
               {formatDuration(item.position)} / {formatDuration(duration)}
@@ -91,13 +102,19 @@ const HistoryScreen = () => {
       <View style={styles.tabs}>
         <Pressable
           style={[styles.tab, tab === 'auto' && styles.tabActive]}
-          onPress={() => setTab('auto')}
+          onPress={() => {
+            playHapticFeedback();
+            setTab('auto');
+          }}
         >
           <Text style={[styles.tabText, tab === 'auto' && styles.tabTextActive]}>{translate('tabAuto')}</Text>
         </Pressable>
         <Pressable
           style={[styles.tab, tab === 'saved' && styles.tabActive]}
-          onPress={() => setTab('saved')}
+          onPress={() => {
+            playHapticFeedback();
+            setTab('saved');
+          }}
         >
           <Text style={[styles.tabText, tab === 'saved' && styles.tabTextActive]}>{translate('tabSaved')}</Text>
         </Pressable>
@@ -138,11 +155,13 @@ const styles = EStyleSheet.create({
     fontFamily: '$bold',
     fontSize: '$20',
     color: '$gray1',
+    textAlign: '$defaultAlign',
   },
   clearText: {
     fontFamily: '$medium',
     fontSize: '$14',
     color: '$primaryColor',
+    textAlign: '$defaultAlign',
   },
   tabs: {
     flexDirection: 'row',
@@ -165,6 +184,7 @@ const styles = EStyleSheet.create({
   },
   tabText: {
     fontFamily: '$medium',
+    textAlign: '$defaultAlign',
     fontSize: '$13',
     color: '$gray3',
   },
@@ -209,6 +229,7 @@ const styles = EStyleSheet.create({
     fontFamily: '$medium',
     fontSize: '$13',
     color: '$gray2',
+    textAlign: '$defaultAlign',
   },
   info: {
     flex: 1,
@@ -217,12 +238,14 @@ const styles = EStyleSheet.create({
     fontFamily: '$medium',
     fontSize: '$16',
     color: '$gray1',
+    textAlign: '$defaultAlign',
   },
   meta: {
     marginTop: 2,
     fontFamily: '$regular',
     fontSize: '$12',
     color: '$gray3',
+    textAlign: '$defaultAlign',
   },
   empty: {
     flex: 1,
